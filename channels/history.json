@@ -1,0 +1,68 @@
+{
+ "name": "History, Animated",
+ "engine": "motion",
+ "voice": {
+  "id": "bm_george",
+  "speed": 1.0
+ },
+ "brand": "HISTORY, ANIMATED",
+ "theme": {
+  "accent": "#e8a33d",
+  "serif": true,
+  "grain": 0.07,
+  "vignette": 0.45
+ },
+ "audience": "general, 16+ curious adults",
+ "pillars": [
+  "disasters and their causes",
+  "forgotten turning points",
+  "everyday life in the past",
+  "myths vs evidence"
+ ],
+ "source_rules": [
+  "every factual claim mapped to a source",
+  "prefer primary and scholarly secondary; tertiary only as a pointer",
+  "label reconstructions and illustrations",
+  "present competing interpretations"
+ ],
+ "label_rules": [
+  "reconstruction",
+  "illustrative"
+ ],
+ "formats": {
+  "short": {
+   "duration": [
+    60,
+    90
+   ],
+   "daily": 1
+  },
+  "documentary": {
+   "duration": [
+    480,
+    720
+   ],
+   "weekly": 1,
+   "resolution": [
+    1920,
+    1080
+   ]
+  }
+ },
+ "music_mood": "tense",
+ "id": "history",
+ "status": "provisional",
+ "language": "en",
+ "timezone": "Asia/Kolkata",
+ "cadence": {
+  "short_per_day": 1,
+  "documentary_per_week": 1
+ },
+ "prohibited": [
+  "medical or financial advice",
+  "content sexualising minors",
+  "hate or harassment",
+  "unlicensed third-party footage, music, voices or likenesses",
+  "fabricated quotes or citations"
+ ]
+}

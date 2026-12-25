@@ -22,17 +22,19 @@ def sha(p: Path) -> str: return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
 class Stage:
-    def __init__(self, proj: Path):
-        self.proj, self.log = proj, []
+    def __init__(self, proj: Path, cb=None):
+        self.proj, self.log, self.cb = proj, [], cb
     def __call__(self, name, fn, *a, **k):
         t0 = time.time(); rec = {"stage": name, "started": time.strftime("%Y-%m-%dT%H:%M:%S")}
         print(f"[{name}] ...", flush=True)
+        if self.cb: self.cb(name, "start", rec)
         try:
             r = fn(*a, **k); rec.update(status="ok", wall_s=round(time.time() - t0, 2)); return r
         except Exception as e:
             rec.update(status="failed", error=f"{type(e).__name__}: {e}", wall_s=round(time.time() - t0, 2)); raise
         finally:
             self.log.append(rec); write_json(self.proj / "build" / "stages.json", self.log)
+            if self.cb: self.cb(name, "end", rec)
             print(f"[{name}] {rec['status']} {rec['wall_s']}s" + (f" — {rec.get('error')}" if rec.get("error") else ""), flush=True)
 
 
@@ -67,9 +69,10 @@ def write_subs(proj: Path, words):
     (proj / "out" / "captions.vtt").write_text("WEBVTT\n\n" + "".join(f"{ts(c['start'], '.')} --> {ts(c['end'] + .15, '.')}\n{c['text']}\n\n" for c in ch), encoding="utf-8")
 
 
-def produce(proj: Path, profile: str = "final", skip_render: bool = False) -> dict:
-    ensure_path(); proj = proj.resolve(); S = Stage(proj); prof = PROFILES[profile]
-    script = json.loads((proj / "script.json").read_text(encoding="utf-8"))
+def produce(proj: Path, profile: str = "final", skip_render: bool = False, on_stage=None) -> dict:
+    ensure_path(); proj = proj.resolve(); S = Stage(proj, on_stage); prof = PROFILES[profile]
+    from .contracts import Script
+    script = Script.model_validate_json((proj / "script.json").read_text(encoding="utf-8")).model_dump(mode="json", exclude_none=True)
     (proj / "out").mkdir(exist_ok=True)
     gate = S("editorial_gate", qa.check_script, script)
     if not gate["pass"]: raise SystemExit(f"editorial gate failed: {gate['fatal']}")

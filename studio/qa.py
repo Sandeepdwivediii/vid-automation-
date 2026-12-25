@@ -45,7 +45,9 @@ def check_video(mp4: Path, expect: dict) -> dict:
     # black / frozen segments (static > max_static seconds suggests slideshow output)
     log = _filter_log(mp4, vf="blackdetect=d=0.5:pix_th=0.08,freezedetect=n=0.002:d=%s" % expect.get("max_static", 4))
     blacks = [(float(a), float(b)) for a, b in re.findall(r"black_start:([\d.]+) black_end:([\d.]+)", log)]
-    blacks = [b for b in blacks if not (b[0] < .5 or b[1] > m["duration"] - .7)]  # fade in/out allowed
+    # fade in/out windows are allowed to be black; any black beyond them (>0.3 s of overlap with the body) is fatal
+    body = (.5, m["duration"] - .7)
+    blacks = [b for b in blacks if min(b[1], body[1]) - max(b[0], body[0]) > .3]
     if blacks: fatal.append(f"black segments: {blacks}")
     freezes = re.findall(r"freeze_start: ([\d.]+)", log); m["freeze_starts"] = [float(x) for x in freezes]
     if freezes: warn.append(f"static picture > {expect.get('max_static', 4)}s starting at {freezes}")

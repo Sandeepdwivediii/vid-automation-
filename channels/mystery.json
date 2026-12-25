@@ -1,0 +1,57 @@
+{
+ "name": "The Unexplained File",
+ "engine": "motion",
+ "voice": {
+  "id": "am_michael",
+  "speed": 0.95
+ },
+ "brand": "THE UNEXPLAINED FILE",
+ "theme": {
+  "accent": "#7ee0d0",
+  "accent2": "#8e6cff",
+  "serif": true,
+  "grain": 0.06,
+  "vignette": 0.5
+ },
+ "audience": "general, 13+",
+ "pillars": [
+  "unsolved historical cases",
+  "what-if thought experiments",
+  "science of strange phenomena"
+ ],
+ "source_rules": [
+  "separate verified evidence, hypothesis, unresolved claims and fiction on screen",
+  "no sensational misinformation",
+  "what-if scenarios labelled as hypothetical"
+ ],
+ "label_rules": [
+  "hypothesis",
+  "fiction",
+  "unverified",
+  "verified"
+ ],
+ "formats": {
+  "short": {
+   "duration": [
+    45,
+    90
+   ],
+   "daily": 1
+  }
+ },
+ "music_mood": "mystery",
+ "id": "mystery",
+ "status": "provisional",
+ "language": "en",
+ "timezone": "Asia/Kolkata",
+ "cadence": {
+  "short_per_day": 1
+ },
+ "prohibited": [
+  "medical or financial advice",
+  "content sexualising minors",
+  "hate or harassment",
+  "unlicensed third-party footage, music, voices or likenesses",
+  "fabricated quotes or citations"
+ ]
+}

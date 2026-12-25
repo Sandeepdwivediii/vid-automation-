@@ -1,0 +1,93 @@
+{
+ "additionalProperties": false,
+ "properties": {
+  "id": {
+   "title": "Id",
+   "type": "string"
+  },
+  "text": {
+   "title": "Text",
+   "type": "string"
+  },
+  "type": {
+   "default": "fact",
+   "enum": [
+    "fact",
+    "data",
+    "hypothesis",
+    "analysis",
+    "forecast",
+    "fiction"
+   ],
+   "title": "Type",
+   "type": "string"
+  },
+  "sources": {
+   "default": [],
+   "items": {
+    "type": "string"
+   },
+   "title": "Sources",
+   "type": "array"
+  },
+  "status": {
+   "title": "Status",
+   "type": "string"
+  },
+  "note": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Note"
+  },
+  "unit": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Unit"
+  },
+  "geo": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Geo"
+  },
+  "as_of": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "As Of"
+  }
+ },
+ "required": [
+  "id",
+  "text",
+  "status"
+ ],
+ "title": "Claim",
+ "type": "object"
+}

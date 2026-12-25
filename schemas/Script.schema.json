@@ -1,0 +1,452 @@
+{
+ "$defs": {
+  "Claim": {
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "title": "Id",
+     "type": "string"
+    },
+    "text": {
+     "title": "Text",
+     "type": "string"
+    },
+    "type": {
+     "default": "fact",
+     "enum": [
+      "fact",
+      "data",
+      "hypothesis",
+      "analysis",
+      "forecast",
+      "fiction"
+     ],
+     "title": "Type",
+     "type": "string"
+    },
+    "sources": {
+     "default": [],
+     "items": {
+      "type": "string"
+     },
+     "title": "Sources",
+     "type": "array"
+    },
+    "status": {
+     "title": "Status",
+     "type": "string"
+    },
+    "note": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Note"
+    },
+    "unit": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Unit"
+    },
+    "geo": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Geo"
+    },
+    "as_of": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "As Of"
+    }
+   },
+   "required": [
+    "id",
+    "text",
+    "status"
+   ],
+   "title": "Claim",
+   "type": "object"
+  },
+  "Music": {
+   "additionalProperties": false,
+   "properties": {
+    "mood": {
+     "enum": [
+      "mystery",
+      "warm",
+      "tense",
+      "bright",
+      "epic"
+     ],
+     "title": "Mood",
+     "type": "string"
+    },
+    "db": {
+     "default": -22,
+     "maximum": -6,
+     "minimum": -40,
+     "title": "Db",
+     "type": "number"
+    },
+    "seed": {
+     "default": 1,
+     "title": "Seed",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "mood"
+   ],
+   "title": "Music",
+   "type": "object"
+  },
+  "Segment": {
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "pattern": "^[A-Za-z0-9_]+$",
+     "title": "Id",
+     "type": "string"
+    },
+    "text": {
+     "maxLength": 600,
+     "minLength": 1,
+     "title": "Text",
+     "type": "string"
+    },
+    "pause": {
+     "default": 0.3,
+     "maximum": 5,
+     "minimum": 0,
+     "title": "Pause",
+     "type": "number"
+    },
+    "claims": {
+     "default": [],
+     "items": {
+      "type": "string"
+     },
+     "title": "Claims",
+     "type": "array"
+    },
+    "scene": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Scene"
+    }
+   },
+   "required": [
+    "id",
+    "text"
+   ],
+   "title": "Segment",
+   "type": "object"
+  },
+  "Source": {
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "title": "Id",
+     "type": "string"
+    },
+    "title": {
+     "title": "Title",
+     "type": "string"
+    },
+    "publisher": {
+     "title": "Publisher",
+     "type": "string"
+    },
+    "url": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Url"
+    },
+    "accessed": {
+     "title": "Accessed",
+     "type": "string"
+    },
+    "tier": {
+     "default": "secondary",
+     "enum": [
+      "primary",
+      "primary data",
+      "secondary",
+      "tertiary"
+     ],
+     "title": "Tier",
+     "type": "string"
+    },
+    "note": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Note"
+    }
+   },
+   "required": [
+    "id",
+    "title",
+    "publisher",
+    "accessed"
+   ],
+   "title": "Source",
+   "type": "object"
+  },
+  "Voice": {
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "default": "am_michael",
+     "title": "Id",
+     "type": "string"
+    },
+    "speed": {
+     "default": 1.0,
+     "maximum": 2,
+     "minimum": 0.5,
+     "title": "Speed",
+     "type": "number"
+    },
+    "lang": {
+     "default": "en-us",
+     "title": "Lang",
+     "type": "string"
+    }
+   },
+   "title": "Voice",
+   "type": "object"
+  }
+ },
+ "additionalProperties": false,
+ "description": "Production script: narration segments (timing master) + scene intents + claims/sources.",
+ "properties": {
+  "schema_version": {
+   "default": 1,
+   "title": "Schema Version",
+   "type": "integer"
+  },
+  "id": {
+   "pattern": "^[a-z0-9][a-z0-9_.-]{0,80}$",
+   "title": "Id",
+   "type": "string"
+  },
+  "channel": {
+   "enum": [
+    "history",
+    "roblox",
+    "business",
+    "mystery",
+    "engineering"
+   ],
+   "title": "Channel",
+   "type": "string"
+  },
+  "format": {
+   "default": "short",
+   "enum": [
+    "short",
+    "documentary"
+   ],
+   "title": "Format",
+   "type": "string"
+  },
+  "engine": {
+   "default": "motion",
+   "enum": [
+    "motion",
+    "blocky"
+   ],
+   "title": "Engine",
+   "type": "string"
+  },
+  "authored_by": {
+   "title": "Authored By",
+   "type": "string"
+  },
+  "title": {
+   "title": "Title",
+   "type": "string"
+  },
+  "voice": {
+   "$ref": "#/$defs/Voice",
+   "default": {
+    "id": "am_michael",
+    "speed": 1.0,
+    "lang": "en-us"
+   }
+  },
+  "music": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/Music"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  },
+  "duration_range": {
+   "default": [
+    0,
+    1000000000.0
+   ],
+   "maxItems": 2,
+   "minItems": 2,
+   "prefixItems": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "number"
+    }
+   ],
+   "title": "Duration Range",
+   "type": "array"
+  },
+  "max_static": {
+   "default": 4,
+   "title": "Max Static",
+   "type": "number"
+  },
+  "audience": {
+   "default": "general",
+   "title": "Audience",
+   "type": "string"
+  },
+  "freshness_deadline": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Freshness Deadline"
+  },
+  "output": {
+   "anyOf": [
+    {
+     "additionalProperties": {
+      "type": "integer"
+     },
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Output"
+  },
+  "story": {
+   "additionalProperties": true,
+   "title": "Story",
+   "type": "object"
+  },
+  "segments": {
+   "items": {
+    "$ref": "#/$defs/Segment"
+   },
+   "minItems": 1,
+   "title": "Segments",
+   "type": "array"
+  },
+  "claims": {
+   "default": [],
+   "items": {
+    "$ref": "#/$defs/Claim"
+   },
+   "title": "Claims",
+   "type": "array"
+  },
+  "sources": {
+   "default": [],
+   "items": {
+    "$ref": "#/$defs/Source"
+   },
+   "title": "Sources",
+   "type": "array"
+  },
+  "assets": {
+   "default": [],
+   "items": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Assets",
+   "type": "array"
+  },
+  "metadata": {
+   "additionalProperties": true,
+   "default": {},
+   "title": "Metadata",
+   "type": "object"
+  },
+  "seed": {
+   "default": 0,
+   "title": "Seed",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "id",
+  "channel",
+  "authored_by",
+  "title",
+  "story",
+  "segments"
+ ],
+ "title": "Script",
+ "type": "object"
+}

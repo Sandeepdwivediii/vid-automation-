@@ -52,3 +52,23 @@ Compact single-pass map of first-party code (vendor Three.js code excluded).
 - **Confirmed limitation (environment)**: `ffmpeg` and `ffprobe` are not installed on this Windows host; blocks `bs.py mix` loudnorm, `bs.py align` audio decode, and `bs.py encode` H.264/AAC MP4.
 - **Confirmed limitation (validation)**: No JSON schemas for `story.json`, `intent.json`, or `timing.json`; unknown names only emit warnings and silently fall back.
 - **Confirmed defect (cross-platform)**: `scripts/bs.py` writes files with default platform encoding (cp1252 on Windows) instead of explicit `encoding='utf-8'`, which can fail on Hindi/emoji/Unicode scripts.
+
+## Media Studio OS layer (added Phases 1–2)
+| Path | Plane | Responsibility |
+|---|---|---|
+| `studio/cli.py`, `studio/__main__.py` | control | `python -m studio doctor|init|plan|queue|run|produce|verify|validate|review|resume` |
+| `studio/orchestrator.py` | control | job state machine, idempotency key, leases + background heartbeat, retry/backoff, cancel, `run_job` |
+| `studio/db.py` | control | SQLite WAL, numbered migrations, all spec entities, audit, backup |
+| `studio/store.py` | control | content-addressed immutable artifact store (`artifacts/`) |
+| `studio/contracts.py` | all | pydantic contracts (Script, ChannelConfig, StrategyVersion, Experiment, AnalyticsObservation…); layer capability manifest read from engine source; `schemas/*.schema.json` export |
+| `studio/voice.py` | production | VoiceProvider contract, Kokoro local TTS, per-segment cache, narration assembly (authoritative timing) |
+| `studio/align.py` | production/eval | faster-whisper word timing mapped onto script words, number/abbrev normalisation, WER |
+| `studio/compile.py` | production | script + measured timing → motion story or legacy blocky story/timing; narration time anchors; caption-band layout lint |
+| `studio/produce.py` | production | stage pipeline → MP4, SRT/VTT, metadata, qa.json, manifest.json; `on_stage` callback for the queue |
+| `studio/qa.py` | evaluation | editorial gate (claims/sources/rights), narration WER gate, ffprobe/blackdetect/freezedetect/ebur128/silence checks |
+| `studio/music.py` | production | procedural original ambient beds |
+| `engines/motion/` | production | Canvas2D motion engine (sky, terrain, sea, particles, silhouettes, text, labels, counters, bars, line, map, diagram, timeline, document, icon, image); same ENGINE API as blocky; selected by `story.engine == "motion"` |
+| `channels/*.json` | config | 5 provisional channel profiles (ChannelConfig) |
+| `prototypes/` | evidence | Phase 1 scripts + `gen_business.py` data-driven generator |
+| `tests/` | evaluation | pytest gate suite; `manual_restart_recovery.py` failure injection |
+Flow implemented so far: plan → queue → (script must exist) → editorial gate → narration → alignment → compile → check/preview → frames → music → mix → encode → QA → REVIEW → owner approve → READY. Research/scriptwriter (Phase 4), analytics (Phase 5), dashboard/export (Phase 6) not yet built.

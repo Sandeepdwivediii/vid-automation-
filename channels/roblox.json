@@ -1,0 +1,48 @@
+{
+ "name": "Yawn Town (blocky stories)",
+ "engine": "blocky",
+ "voice": {
+  "id": "am_puck",
+  "speed": 1.0
+ },
+ "brand": "",
+ "theme": {},
+ "audience": "general; classify honestly per platform (made-for-kids decision is owner's)",
+ "pillars": [
+  "town-rule comedy",
+  "school",
+  "family",
+  "mystery",
+  "emotional arcs"
+ ],
+ "source_rules": [
+  "original fiction only",
+  "no implied Roblox affiliation; disclaimer in description",
+  "no third-party characters or branding"
+ ],
+ "formats": {
+  "short": {
+   "duration": [
+    45,
+    60
+   ],
+   "daily": 1
+  }
+ },
+ "music_mood": "bright",
+ "story_bible": "channels/roblox_bible.json",
+ "id": "roblox",
+ "status": "provisional",
+ "language": "en",
+ "timezone": "Asia/Kolkata",
+ "cadence": {
+  "short_per_day": 1
+ },
+ "prohibited": [
+  "medical or financial advice",
+  "content sexualising minors",
+  "hate or harassment",
+  "unlicensed third-party footage, music, voices or likenesses",
+  "fabricated quotes or citations"
+ ]
+}

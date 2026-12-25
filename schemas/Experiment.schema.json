@@ -1,0 +1,73 @@
+{
+ "additionalProperties": false,
+ "properties": {
+  "id": {
+   "title": "Id",
+   "type": "string"
+  },
+  "channel": {
+   "title": "Channel",
+   "type": "string"
+  },
+  "hypothesis": {
+   "title": "Hypothesis",
+   "type": "string"
+  },
+  "variable": {
+   "title": "Variable",
+   "type": "string"
+  },
+  "primary_metric": {
+   "title": "Primary Metric",
+   "type": "string"
+  },
+  "guardrails": {
+   "items": {
+    "type": "string"
+   },
+   "title": "Guardrails",
+   "type": "array"
+  },
+  "cohort": {
+   "title": "Cohort",
+   "type": "string"
+  },
+  "min_sample": {
+   "minimum": 2,
+   "title": "Min Sample",
+   "type": "integer"
+  },
+  "arms": {
+   "additionalProperties": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Arms",
+   "type": "object"
+  },
+  "status": {
+   "default": "registered",
+   "enum": [
+    "registered",
+    "running",
+    "concluded",
+    "abandoned"
+   ],
+   "title": "Status",
+   "type": "string"
+  }
+ },
+ "required": [
+  "id",
+  "channel",
+  "hypothesis",
+  "variable",
+  "primary_metric",
+  "guardrails",
+  "cohort",
+  "min_sample",
+  "arms"
+ ],
+ "title": "Experiment",
+ "type": "object"
+}

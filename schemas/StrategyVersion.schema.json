@@ -1,0 +1,68 @@
+{
+ "additionalProperties": false,
+ "properties": {
+  "channel": {
+   "title": "Channel",
+   "type": "string"
+  },
+  "version": {
+   "title": "Version",
+   "type": "integer"
+  },
+  "parent": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Parent"
+  },
+  "created": {
+   "title": "Created",
+   "type": "string"
+  },
+  "rules": {
+   "additionalProperties": true,
+   "title": "Rules",
+   "type": "object"
+  },
+  "rationale": {
+   "title": "Rationale",
+   "type": "string"
+  },
+  "risk": {
+   "default": "low",
+   "enum": [
+    "low",
+    "major"
+   ],
+   "title": "Risk",
+   "type": "string"
+  },
+  "approved_by": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Approved By"
+  }
+ },
+ "required": [
+  "channel",
+  "version",
+  "created",
+  "rules",
+  "rationale"
+ ],
+ "title": "StrategyVersion",
+ "type": "object"
+}

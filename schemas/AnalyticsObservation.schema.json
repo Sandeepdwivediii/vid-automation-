@@ -1,0 +1,198 @@
+{
+ "additionalProperties": false,
+ "properties": {
+  "platform": {
+   "enum": [
+    "youtube",
+    "instagram",
+    "manual"
+   ],
+   "title": "Platform",
+   "type": "string"
+  },
+  "platform_video_id": {
+   "title": "Platform Video Id",
+   "type": "string"
+  },
+  "video_id": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Video Id"
+  },
+  "observed_at": {
+   "title": "Observed At",
+   "type": "string"
+  },
+  "window": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Window"
+  },
+  "views": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Views"
+  },
+  "impressions": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Impressions"
+  },
+  "ctr": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Ctr"
+  },
+  "avg_view_duration_s": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Avg View Duration S"
+  },
+  "avg_pct_viewed": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Avg Pct Viewed"
+  },
+  "likes": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Likes"
+  },
+  "comments": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Comments"
+  },
+  "shares": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Shares"
+  },
+  "subscribers": {
+   "anyOf": [
+    {
+     "type": "integer"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Subscribers"
+  },
+  "revenue": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Revenue"
+  },
+  "retention": {
+   "anyOf": [
+    {
+     "items": {
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array"
+     },
+     "type": "array"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Retention"
+  }
+ },
+ "required": [
+  "platform",
+  "platform_video_id",
+  "observed_at"
+ ],
+ "title": "AnalyticsObservation",
+ "type": "object"
+}

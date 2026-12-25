@@ -1,0 +1,50 @@
+{
+ "additionalProperties": false,
+ "properties": {
+  "id": {
+   "pattern": "^[A-Za-z0-9_]+$",
+   "title": "Id",
+   "type": "string"
+  },
+  "text": {
+   "maxLength": 600,
+   "minLength": 1,
+   "title": "Text",
+   "type": "string"
+  },
+  "pause": {
+   "default": 0.3,
+   "maximum": 5,
+   "minimum": 0,
+   "title": "Pause",
+   "type": "number"
+  },
+  "claims": {
+   "default": [],
+   "items": {
+    "type": "string"
+   },
+   "title": "Claims",
+   "type": "array"
+  },
+  "scene": {
+   "anyOf": [
+    {
+     "additionalProperties": true,
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Scene"
+  }
+ },
+ "required": [
+  "id",
+  "text"
+ ],
+ "title": "Segment",
+ "type": "object"
+}

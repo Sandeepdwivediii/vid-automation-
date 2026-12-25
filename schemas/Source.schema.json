@@ -1,0 +1,64 @@
+{
+ "additionalProperties": false,
+ "properties": {
+  "id": {
+   "title": "Id",
+   "type": "string"
+  },
+  "title": {
+   "title": "Title",
+   "type": "string"
+  },
+  "publisher": {
+   "title": "Publisher",
+   "type": "string"
+  },
+  "url": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Url"
+  },
+  "accessed": {
+   "title": "Accessed",
+   "type": "string"
+  },
+  "tier": {
+   "default": "secondary",
+   "enum": [
+    "primary",
+    "primary data",
+    "secondary",
+    "tertiary"
+   ],
+   "title": "Tier",
+   "type": "string"
+  },
+  "note": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Note"
+  }
+ },
+ "required": [
+  "id",
+  "title",
+  "publisher",
+  "accessed"
+ ],
+ "title": "Source",
+ "type": "object"
+}
