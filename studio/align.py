@@ -25,12 +25,13 @@ def num_words(n: int) -> list[str]:
 def norm_tokens(text: str) -> list[str]:
     """Normalise for comparison: lowercase, strip punctuation, spell out integers (both script and ASR)."""
     out = []
-    for tok in re.findall(r"[\w'’%$.,-]+", text.lower().replace("’", "'")):
+    text = re.sub(r"([a-z])\.([a-z])\.?", r"", text.lower().replace("’", "'"))  # u.s. -> us
+    for tok in re.findall(r"[\w'%$.,-]+", text):
         tok = tok.strip(".,-'")
         if not tok: continue
-        m = re.fullmatch(r"\$?([\d,]+)(%?)", tok)
+        m = re.fullmatch(r"\$?([\d,]+)(\.\d+)?(%?)", tok)
         if m and m.group(1).replace(",", "").isdigit():
-            out += num_words(int(m.group(1).replace(",", ""))) + (["percent"] if m.group(2) else [])
+            out += num_words(int(m.group(1).replace(",", ""))) + (["point"] + [_ONES[int(d)] for d in m.group(2)[1:]] if m.group(2) else []) + (["percent"] if m.group(3) else [])
         else:
             out += [w for w in re.split(r"[-]", re.sub(r"[^\w'-]", "", tok)) if w]
     return out
@@ -40,6 +41,24 @@ def wer(ref: list[str], hyp: list[str]) -> float:
     if not ref: return 0.0
     sm = difflib.SequenceMatcher(a=ref, b=hyp, autojunk=False); match = sum(b.size for b in sm.get_matching_blocks())
     return round(1 - match / max(len(ref), 1), 3)
+
+
+class _W:
+    def __init__(self, word, start, end): self.word, self.start, self.end = word, start, end
+
+
+def merge_asr(words):
+    """Whisper splits '3.7%' into '3' '.7' '%' and 'U.S.' into 'U' '.S.' — rejoin fragments onto the previous word."""
+    out = []
+    for w in words:
+        t = w.word.strip()
+        prev = out[-1].word.strip() if out else ""
+        digit_frag = re.fullmatch(r"[.,]\d+%?|%", t) and re.search(r"\d$", prev)
+        abbr_frag = re.fullmatch(r"\.[A-Za-z]\.?", t) and re.fullmatch(r"[A-Za-z]", prev)
+        if out and (digit_frag or abbr_frag):
+            p = out[-1]; out[-1] = _W(p.word.rstrip() + t, p.start, w.end)
+        else: out.append(_W(w.word, w.start, w.end))
+    return out
 
 
 _MODEL = None
@@ -57,7 +76,7 @@ def align_segments(proj: Path, seg_timing: dict) -> dict:
     for s in seg_timing["segments"]:
         script_words = s["text"].split()
         segs, _ = _model().transcribe(str(proj / s["audio"]), word_timestamps=True, language="en", vad_filter=False, beam_size=5)
-        asr = [w for sg in segs for w in (sg.words or [])]
+        asr = merge_asr([w for sg in segs for w in (sg.words or [])])
         hyp_tokens, hyp_owner = [], []  # normalised ASR tokens and their word index
         for i, w in enumerate(asr):
             for t in norm_tokens(w.word): hyp_tokens.append(t); hyp_owner.append(i)

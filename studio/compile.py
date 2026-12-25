@@ -60,7 +60,30 @@ def compile_motion(script: dict, seg_timing: dict, words: list[dict]) -> dict:
     st = copy.deepcopy(script.get("story", {}))
     st.update({"engine": "motion", "title": script.get("title", script["id"]), "duration": seg_timing["total"], "scenes": scenes})
     st.setdefault("captions", {})["words"] = [{"w": w["w"], "start": w["start"], "end": w["end"]} for w in words]
+    errs = lint_layout(st)
+    if errs: raise CompileError("layout lint failed:\n  " + "\n  ".join(errs))
     return st
+
+
+def lint_layout(story: dict) -> list[str]:
+    """Deterministic layout check: foreground layers must not overlap the caption band (Loop A).
+    Extents are approximations from size/position; charts use their box + source line."""
+    cap = story.get("captions", {});
+    if cap.get("enabled") is False: return []
+    H = story.get("height", 1920); U = min(story.get("width", 1080), H) / 1080; cy = cap.get("y", .7); ch = cap.get("size", 74) * U * 1.3 / H
+    band = (cy - ch, cy + ch * 1.6)  # captions may wrap to two lines
+    errs = []
+    for sc in story["scenes"]:
+        for L in sc.get("layers", []):
+            t, y = L.get("type"), L.get("y")
+            if t in ("text", "counter", "label", "icon", "document", "timeline") and y is not None:
+                half = {"text": L.get("size", 96) * .6, "counter": L.get("size", 200) * .55 + (L.get("size", 200) * .45 if L.get("label") else 0), "label": L.get("size", 34) * .8,
+                        "icon": L.get("size", 160) * .55, "document": 260, "timeline": 110}[t] * U / H
+                lo, hi = y - half, y + half
+            elif t in ("bars", "line"): lo, hi = L.get("y", .3), L.get("y", .3) + L.get("h", .4) + 0.05
+            else: continue
+            if lo < band[1] and hi > band[0]: errs.append(f"scene {sc['id']}: {t} layer spans y {lo:.2f}-{hi:.2f}, overlapping caption band {band[0]:.2f}-{band[1]:.2f}")
+    return errs
 
 
 def compile_blocky(script: dict, seg_timing: dict, words: list[dict]) -> tuple[dict, dict]:

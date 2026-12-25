@@ -106,13 +106,15 @@ export const LAYERS = {
   },
   bars(c, L, X) {
     const bx = (L.x ?? .1) * X.W, by = (L.y ?? .3) * X.H, bw = (L.w ?? .8) * X.W, bh = (L.h ?? .4) * X.H, data = L.data || [], n = data.length; if (!n) { X.warn('bars: no data'); return; }
-    const max = L.max ?? Math.max(...data.map(d => d.value)) * 1.1, U = X.U, ink = X.theme.ink, d = L.decimals ?? 0;
+    const max = L.max ?? Math.max(...data.filter(d => d.value != null).map(d => d.value)) * 1.1, U = X.U, ink = X.theme.ink, d = L.decimals ?? 0;
     c.save(); c.globalAlpha *= X.ko;
     if (L.title) { c.font = `900 ${(L.titleSize || 54) * U}px ${X.F.head}`; c.fillStyle = ink; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText(L.title, bx, by - 40 * U, bw); }
     c.strokeStyle = css(ink, .3); c.lineWidth = 2 * U; c.beginPath(); c.moveTo(bx, by + bh); c.lineTo(bx + bw, by + bh); c.stroke();
     const gap = bw / n * .28, w = bw / n - gap;
     data.forEach((it, i) => {
-      const kk = E.outC(clamp((X.lt - .15 - i * (L.stagger ?? .18)) / .9)); const h = bh * it.value / max * kk, x = bx + i * (w + gap) + gap / 2;
+      const kk = E.outC(clamp((X.lt - .15 - i * (L.stagger ?? .18)) / .9)); const x0 = bx + i * (w + gap) + gap / 2;
+      if (it.value == null) { c.strokeStyle = css(ink, .45); c.setLineDash([8 * U, 8 * U]); c.lineWidth = 3 * U; c.strokeRect(x0, by + bh * .55, w, bh * .45); c.setLineDash([]); c.fillStyle = css(ink, .75); c.font = `800 ${24 * U}px ${X.F.body}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(L.nullLabel || 'no data', x0 + w / 2, by + bh * .78, w + gap); c.font = `800 ${(L.labelSize || 34) * U}px ${X.F.body}`; c.textBaseline = 'top'; c.fillText(it.label, x0 + w / 2, by + bh + 14 * U, w + gap); return; }
+      const h = bh * it.value / max * kk, x = bx + i * (w + gap) + gap / 2;
       c.fillStyle = it.color || (i === L.highlight ? X.theme.accent : css(X.theme.accent2 || '#45b7ff', .85)); c.beginPath(); c.roundRect(x, by + bh - h, w, h, [10 * U, 10 * U, 0, 0]); c.fill();
       c.textAlign = 'center'; c.fillStyle = ink; c.font = `900 ${(L.valueSize || 44) * U}px ${X.F.head}`; c.textBaseline = 'bottom';
       if (kk > .05) c.fillText((L.prefix || '') + (it.value * kk).toFixed(d) + (L.suffix || ''), x + w / 2, by + bh - h - 10 * U);
@@ -122,17 +124,17 @@ export const LAYERS = {
   },
   line(c, L, X) {
     const bx = (L.x ?? .1) * X.W, by = (L.y ?? .3) * X.H, bw = (L.w ?? .8) * X.W, bh = (L.h ?? .4) * X.H, U = X.U, ink = X.theme.ink, series = L.series || []; if (!series.length) { X.warn('line: no series'); return; }
-    const all = series.flatMap(s => s.values); const min = L.min ?? Math.min(...all), max = L.max ?? Math.max(...all); const yOf = v => by + bh - (v - min) / (max - min || 1) * bh;
+    const all = series.flatMap(s => s.values).filter(v => v != null); const min = L.min ?? Math.min(...all), max = L.max ?? Math.max(...all); const yOf = v => by + bh - (v - min) / (max - min || 1) * bh;
     c.save(); c.globalAlpha *= X.ko;
     if (L.title) { c.font = `900 ${(L.titleSize || 54) * U}px ${X.F.head}`; c.fillStyle = ink; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText(L.title, bx, by - 40 * U, bw); }
     c.strokeStyle = css(ink, .14); c.lineWidth = 2 * U; c.font = `800 ${28 * U}px ${X.F.body}`; c.fillStyle = css(ink, .7); c.textAlign = 'right'; c.textBaseline = 'middle';
     for (let k = 0; k <= 4; k++) { const v = min + (max - min) * k / 4, y = yOf(v); c.beginPath(); c.moveTo(bx, y); c.lineTo(bx + bw, y); c.stroke(); if (L.yTicks !== false) c.fillText((L.prefix || '') + v.toFixed(L.decimals ?? 0) + (L.suffix || ''), bx - 10 * U, y); }
     const p = E.ioQ(clamp((X.lt - .2) / (L.drawDur ?? 2)));
     series.forEach((s, si) => {
-      const n = s.values.length, pts = s.values.map((v, i) => [bx + bw * i / (n - 1), yOf(v)]); const upto = p * (n - 1), m = Math.floor(upto), fr = upto - m;
+      const n = s.values.length, pts = s.values.map((v, i) => [bx + bw * i / (n - 1), v == null ? NaN : yOf(v)]); const upto = p * (n - 1), m = Math.floor(upto), fr = upto - m;
       const vis = pts.slice(0, m + 1); if (m < n - 1) vis.push([lerp(pts[m][0], pts[m + 1][0], fr), lerp(pts[m][1], pts[m + 1][1], fr)]);
       if (L.area && si === 0) { const g = c.createLinearGradient(0, by, 0, by + bh); g.addColorStop(0, css(s.color || X.theme.accent, .35)); g.addColorStop(1, css(s.color || X.theme.accent, 0)); c.fillStyle = g; c.beginPath(); c.moveTo(vis[0][0], by + bh); vis.forEach(([x, y]) => c.lineTo(x, y)); c.lineTo(vis[vis.length - 1][0], by + bh); c.closePath(); c.fill(); }
-      c.strokeStyle = s.color || X.theme.accent; c.lineWidth = (s.width || 8) * U; c.lineJoin = 'round'; c.lineCap = 'round'; c.beginPath(); vis.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke();
+      c.strokeStyle = s.color || X.theme.accent; c.lineWidth = (s.width || 8) * U; c.lineJoin = 'round'; c.lineCap = 'round'; c.beginPath(); let pen = false; vis.forEach(([x, y], i) => { const isNull = s.values[Math.min(i, n - 1)] == null || (i > 0 && s.values[i - 1] == null && i <= m); if (isNull || !isFinite(y)) { pen = false; return; } pen ? c.lineTo(x, y) : c.moveTo(x, y); pen = true; }); c.stroke();
       const [hx, hy] = vis[vis.length - 1]; c.fillStyle = s.color || X.theme.accent; c.beginPath(); c.arc(hx, hy, 12 * U, 0, 7); c.fill();
       if (p >= 1 && s.endLabel) { c.font = `900 ${40 * U}px ${X.F.head}`; c.textAlign = 'right'; c.textBaseline = 'bottom'; c.fillStyle = s.color || X.theme.accent; c.fillText(s.endLabel, hx, hy - 20 * U); }
     });
