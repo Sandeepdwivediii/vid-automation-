@@ -7,13 +7,19 @@ Repo root = `blocky-shorts/` (local git, never pushed). Python venv: `.venv` (uv
 **Phase 3/4 — Production + Intelligence** (Phase 1: 6 prototypes PASS automated QA; owner visual approval PENDING — approval boundary, not blocking infra work; do not scale output until approved)
 
 ## Next executable task
-Phase 4: research providers + topic ranking + scriptwriter (needs local LLM decision, see Blockers). Phase 3 items: see "Phase 3 backlog".
+WAITING on owner approval of `SCRIPTS_FOR_APPROVAL.md` batch 1 → then build scenes + produce 6 videos (output/batch1/). Parallel: benchmark qwen2.5:7b, build Phase 4 Ollama ModelProvider. Phase 3 items: see "Phase 3 backlog".
+
+## Owner decisions (2026-12-25)
+- Prototypes approved as "clear and nice"; channel brands accepted. Owner reported "no sound": root cause = VS Code preview cannot decode AAC (audio verified present: AAC stereo −14 LUFS, whisper transcribes the MP4 audio). Fix: pipeline now also writes `<id>_play.mp4` (MP3 audio); sound-check copies in `SOUND_CHECK/`.
+- Targets: shorts 50–70 s; long videos 2 min (for now).
+- Workflow: owner says start → agent delivers 6 scripts (5 shorts + 1 two-minute video) in `SCRIPTS_FOR_APPROVAL.md` → owner approves → agent produces one video per approved script.
+- All blockers/permissions granted: Ollama 0.40.26 installed (winget), pulling qwen2.5:7b for the runtime scriptwriter.
 
 ## Phase status
 | Phase | Status | Evidence |
 |---|---|---|
 | 0 Discovery | VERIFIED | clap-town reproduced to MP4 (`work/baseline/out/clap_town.mp4`), throughput + determinism measured, BASELINE_REPORT.md |
-| 1 Prototypes | PARTIALLY IMPLEMENTED (awaiting owner approval) | 6 MP4s in `work/proto/*/out/`, scripts in `prototypes/`, table in BASELINE_REPORT |
+| 1 Prototypes | VERIFIED (owner approved 2026-12-25) | 6 MP4s in `work/proto/*/out/`, scripts in `prototypes/`, table in BASELINE_REPORT |
 | 2 Foundation | VERIFIED (core) | 27 pytest pass; real kill/resume of a queued job → REVIEW (tests/manual_restart_recovery.py); duplicate plan → 0 new jobs |
 | 3 Production | NOT STARTED | — |
 | 4 Intelligence | NOT STARTED (ranking function exists in analytics.py) | blocked on runtime LLM decision for scriptwriter; research providers not built |
@@ -58,8 +64,8 @@ Phase 4: research providers + topic ranking + scriptwriter (needs local LLM deci
 - GPU render 1080p ≈3 fps (2 workers); 720p ≈10 fps (1 worker). Frames deterministic per backend.
 
 ## Blockers / approvals pending
-- Runtime local LLM: none installed. Phase 4 scriptwriting needs either (a) owner approval to install Ollama + a ~2–5 GB model, or (b) template/deterministic scripts + human-authored scripts. Decision pending.
-- Owner approval of channel identities and prototype visuals (Phase 1 gate) — pending.
+- Runtime LLM: approved; Ollama installed; model qwen2.5:7b downloading (benchmark pending).
+- Phase 1 gate: owner approved visuals (2026-12-25).
 - Real analytics exports — not supplied (Phase 5 real-data validation BLOCKED until supplied).
 
 ## Artifact index
