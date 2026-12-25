@@ -3,7 +3,7 @@
 Compact single-pass map of first-party code (vendor Three.js code excluded).
 
 ## Repository Layout
-- `SKILL.md` — Guided 11-stage production workflow prompt (to be redesigned in Phase B draft / Phase D final, target 500–800 words).
+- `START.md` — session entry point (status, index). `SKILL.md` — legacy guided single-video workflow (user-supplied voice-over).
 - `engine/index.html` — Boot page, `@font-face` (`BS Bold`, `BS Black`), import map for `/engine/vendor/three.module.js`, error capture (`window.ENGINE_ERROR`).
 - `engine/js/` — Core browser-side deterministic renderer (ES modules).
 - `scripts/` — Local CLI drivers (Node + Python).
@@ -29,29 +29,14 @@ Compact single-pass map of first-party code (vendor Three.js code excluded).
 | `scripts/elevenlabs.py` | Optional stdlib-only ElevenLabs API client (`voices`, `tts`, `align`, `sfx`). Not required for core local pipeline. | CLI |
 | `scripts/setup.sh` | Bash dependency check/installer (Linux/macOS oriented). | Shell script |
 
-## Target V2 Logical Layers (Incremental)
-1. **Orchestration** — `SKILL.md` + CLI entrypoints (`bs.py`, `render.mjs`, `v2_cli.py`).
-2. **Intent** — Compact versioned intent JSON (`schemas/intent.schema.json`).
-3. **Compiler** — Deterministic `intent -> story.json` compiler (`scripts/compiler.py`).
-4. **Asset Registry** — Machine-readable `registry/assets.json` (exported/verified against engine).
-5. **Motion** — Layered pose evaluation in `engine/js/poses.js` (posture, locomotion, action, emotion/gaze/speech, secondary motion) with joint ownership and deterministic easing/contact.
-6. **Camera** — Narrative-aware framing & shot template helpers (`engine/js/engine.js` + `registry/templates.json`).
-7. **Audio Timeline** — Authoritative VO integrity, alignment source tagging (`estimate|energy|srt|elevenlabs`), mix diagnostics (`scripts/bs.py`).
-8. **Renderer** — Deterministic Three.js frame evaluation (`engine/js/engine.js`) with explicit seed/time and quality profiles.
-9. **QA** — Pre-compile intent validation, post-compile story validation, frame/contact-sheet inspection, post-render integrity checks (`scripts/qa.py`).
-10. **Cache** — Content-addressed manifest (`build/cache_manifest.json`) invalidating only affected frames/artifacts.
-
-## Confirmed Defects / Limitations (Initial Code Audit)
-- **Confirmed defect (Windows)**: `scripts/render.mjs` line 13 uses `new URL(import.meta.url).pathname` instead of `fileURLToPath`, producing `/C:/...` on Windows.
-- **Confirmed defect (determinism)**: `sets.js` `plaza` `update(t)` creates a fresh `rng(99)` inside the update loop (okay), **but** `engine.js` `evalWalkers(n, t, set, offset)` calls `rng(500 + i)` per frame — deterministic per `i` and `t`, good; however `evalActor` relies on `A.nowT === t` caching across calls in `anchorOf` which can mismatch after `stageFrame` jumps.
-- **Confirmed defect (cache/invalidation)**: `render.mjs frames` skips any existing `00000.jpg` without checking whether `story.json`, `timing.json`, engine code, resolution, or FPS changed (stale frames risk). Also does not validate non-empty/non-corrupt JPEGs.
-- **Confirmed defect (typo/regex)**: `engine.js` line 25 `normalize` has broken Unicode range `[^a-z0-9À-]+` (replacement char).
-- **Confirmed defect (cleanup)**: `render.mjs` `close()` kills Chrome with `SIGKILL` and immediately removes temp dir without waiting/handling Windows file locks (`rmSync` silently ignores). Also `openEngine` lacks per-frame timeout and proper error handling on worker crash.
-- **Confirmed defect (camera)**: `engine.js` line 183 `const yaw = ... (tg[0].yaw + (tg[1]?.yaw ?? tg[0].yaw)) / 2 * 0` always zeroes multi-target yaw instead of averaging cleanly.
-- **Confirmed defect (motion/lip-sync)**: `poses.js` `walk`/`run` use fixed sinusoidal cadence regardless of actual ground speed (foot sliding). `blend` lacks joint ownership / smooth expression transitions. Lip sync is pure `Math.sin(t * 17)` instead of speech-activity/audio-energy envelope.
-- **Confirmed limitation (environment)**: `ffmpeg` and `ffprobe` are not installed on this Windows host; blocks `bs.py mix` loudnorm, `bs.py align` audio decode, and `bs.py encode` H.264/AAC MP4.
-- **Confirmed limitation (validation)**: No JSON schemas for `story.json`, `intent.json`, or `timing.json`; unknown names only emit warnings and silently fall back.
-- **Confirmed defect (cross-platform)**: `scripts/bs.py` writes files with default platform encoding (cp1252 on Windows) instead of explicit `encoding='utf-8'`, which can fail on Hindi/emoji/Unicode scripts.
+## Known engine limitations (open)
+- `engine/js/engine.js`: camera multi-target yaw is multiplied by 0 (averaging disabled).
+- `engine/js/poses.js`: walk/run use a fixed cadence regardless of ground speed (foot sliding); `blend` has no joint ownership.
+- `evalActor` caches on `A.nowT === t`, which can mismatch after `stageFrame` jumps.
+- `scripts/render.mjs` `close()` SIGKILLs Chrome and deletes the temp dir after 150 ms (Windows file locks are ignored).
+- `scripts/bs.py`: not every file write sets `encoding='utf-8'`.
+- Unknown story names only warn and fall back silently (no JSON schema for legacy `story.json`).
+Fixed since the initial audit: Windows `fileURLToPath`, content-addressed frame cache, ffmpeg availability (D-009).
 
 ## Media Studio OS layer (added Phases 1–2)
 | Path | Plane | Responsibility |
@@ -61,7 +46,8 @@ Compact single-pass map of first-party code (vendor Three.js code excluded).
 | `studio/db.py` | control | SQLite WAL, numbered migrations, all spec entities, audit, backup |
 | `studio/store.py` | control | content-addressed immutable artifact store (`artifacts/`) |
 | `studio/contracts.py` | all | pydantic contracts (Script, ChannelConfig, StrategyVersion, Experiment, AnalyticsObservation…); layer capability manifest read from engine source; `schemas/*.schema.json` export |
-| `studio/voice.py` | production | VoiceProvider contract, Kokoro local TTS, per-segment cache, narration assembly (authoritative timing) |
+| `studio/voice.py` | production | Kokoro + Chatterbox providers, narrative director `direct()`, MOODS (intensity/pace/pitch), per-sentence cache + ASR verify + fallback, narration assembly (authoritative timing) |
+| `studio/tts_chatterbox_worker.py` | production | runs in `.venv-tts`; loads Chatterbox once per video |
 | `studio/align.py` | production/eval | faster-whisper word timing mapped onto script words, number/abbrev normalisation, WER |
 | `studio/compile.py` | production | script + measured timing → motion story or legacy blocky story/timing; narration time anchors; caption-band layout lint |
 | `studio/produce.py` | production | stage pipeline → MP4, SRT/VTT, metadata, qa.json, manifest.json; `on_stage` callback for the queue |
@@ -71,4 +57,4 @@ Compact single-pass map of first-party code (vendor Three.js code excluded).
 | `channels/*.json` | config | 5 provisional channel profiles (ChannelConfig) |
 | `prototypes/` | evidence | Phase 1 scripts + `gen_business.py` data-driven generator |
 | `tests/` | evaluation | pytest gate suite; `manual_restart_recovery.py` failure injection |
-Flow implemented so far: plan → queue → (script must exist) → editorial gate → narration → alignment → compile → check/preview → frames → music → mix → encode → QA → REVIEW → owner approve → READY. Research/scriptwriter (Phase 4), analytics (Phase 5), dashboard/export (Phase 6) not yet built.
+Flow implemented so far: plan → queue → (script must exist) → editorial gate → narration → alignment → compile → check/preview → frames → music → mix → encode → QA → REVIEW → owner approve → READY. Research/scriptwriter (Phase 4), analytics CLI wiring (Phase 5), dashboard/export (Phase 6) not yet built. `studio/analytics.py` implements import, weekly report, strategy versions and ranking.

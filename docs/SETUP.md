@@ -23,7 +23,7 @@ cd ../..
 # whisper base.en downloads automatically into models/whisper on first alignment (~140 MB)
 python -m studio doctor        # all required checks must be ok:true
 python -m studio --json init   # creates state/studio.db, loads channels/*.json
-python -m pytest tests -q      # 27+ tests; integration tests need Chrome + ffmpeg
+python -m pytest tests -q      # 35 tests; integration tests need Chrome + ffmpeg
 ```
 
 ### Expressive voice (Chatterbox, MIT) — separate env because it needs torch

@@ -7,4 +7,4 @@
 | `explainer_male_ref.wav` | Kokoro am_michael | legacy |
 | `playful_male_ref.wav` | Kokoro am_puck | legacy |
 
-Regenerate: Kokoro `create(text, voice=0.5*style(am_puck)+0.5*style(am_michael))` with the conversational reference line in the batch-3 commit message; trim silence.
+Regenerate: Kokoro `create(text, voice=0.5*get_voice_style("am_puck")+0.5*get_voice_style("am_michael"), speed=1.0)` with the text "Okay, so this actually happened to me. I walked into class, and something felt... off. Nobody was talking. Not one person. And then I saw it, sitting right there on my desk. Honestly? I still can't believe it." then trim silence.
