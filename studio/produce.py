@@ -121,9 +121,6 @@ def produce(proj: Path, profile: str = "final", skip_render: bool = False, on_st
     S("mix", py, "mix", proj, *margs)
     title = script["id"]; mp4 = proj / "out" / f"{title}.mp4"
     S("encode", py, "encode", proj, "--out", mp4)
-    # playback copy for players without AAC support (e.g. VS Code preview): same video stream, MP3 audio
-    from .env import tool
-    S("play_copy", lambda: run([tool("ffmpeg") or "ffmpeg", "-v", "error", "-y", "-i", str(mp4), "-c:v", "copy", "-c:a", "libmp3lame", "-b:a", "192k", str(mp4.with_name(mp4.stem + "_play.mp4"))], timeout=600))
     narr = [(s["start"], s["end"]) for s in seg_t["segments"]]
     vqa = S("qa_video", qa.check_video, mp4, {"width": tw, "height": th, "fps": story.get("fps", 30), "duration": info["duration"], "audio": True, "narration": narr, "duration_range": script.get("duration_range", (0, 1e9)), "max_static": script.get("max_static", 4)})
     write_subs(proj, al["words"])

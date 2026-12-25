@@ -1,6 +1,6 @@
 # Batch 1 — titles & descriptions (ready to paste)
 
-Files: `DELIVERY/batch1/` — upload the `.mp4`; the `_play.mp4` copy is only for previewing sound inside VS Code.
+Files: `DELIVERY/batch1/` — upload the `.mp4` (play it in Windows Media Player/VLC to hear sound; VS Code preview is silent for AAC audio).
 
 Platform note: narration is AI-generated (local TTS) — enable the platform's altered/synthetic content disclosure where it applies.
 

@@ -45,7 +45,7 @@ Batch 1 DELIVERED (6 videos, all QA pass) → `DELIVERY/batch1/` + TITLES_AND_DE
 - [x] tests/ (pytest): schema rejection, deterministic compile, migration, cache invalidation, restart recovery, duplicate prevention, legacy story.json compat
 
 ## ON HOLD (owner, 2026-12-25)
-- Voice/sound profile: owner wants a voice file that uses voice information and handles voiceover by situation; keep a MALE voice. Owner will provide details — do NOT build until received. Current state: per-channel Kokoro voices + sentence pacing + FX in studio/voice.py & produce.py.
+- Voice: owner chose VoiceStudio (github.com/debpalash/VoiceStudio, AGPL-3.0 app, Electron + local API/CLI, CPU OK on Windows). BLOCKER: default OmniVoice weights are CC-BY-NC (non-commercial) — owner must confirm commercial intent / pick a commercially licensed engine before integration. Not installed yet. Original note — owner wants a voice file that uses voice information and handles voiceover by situation; keep a MALE voice. Owner will provide details — do NOT build until received. Current state: per-channel Kokoro voices + sentence pacing (Kokoro remains the active provider) + FX in studio/voice.py & produce.py.
 - Batch 2 approval also pending (owner said "wait").
 
 ## Batch log
