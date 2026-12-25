@@ -82,6 +82,7 @@ def check_script(script: dict) -> dict:
         for s in c.get("sources", []):
             if s not in src: fatal.append(f"claim {c['id']} cites unknown source {s}")
         if c.get("status") == "unresolved": fatal.append(f"claim {c['id']} unresolved — needs human escalation")
+        if "not fetched" in str(c.get("status", "")) or c.get("status") in ("needs-verification", "unverified"): warn.append(f"claim {c['id']} source not verified — must be verified before publication")
     for seg in script["segments"]:
         for cid in seg.get("claims", []):
             if cid not in claims: fatal.append(f"segment {seg['id']} references unknown claim {cid}")

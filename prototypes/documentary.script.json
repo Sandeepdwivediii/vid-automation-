@@ -1,0 +1,533 @@
+{
+ "id": "proto-documentary-molasses-ch1",
+ "channel": "history",
+ "format": "documentary",
+ "engine": "motion",
+ "authored_by": "dev-agent (Phase 1 documentary segment)",
+ "title": "The Great Molasses Flood — Chapter 1",
+ "voice": {
+  "id": "bm_george",
+  "speed": 0.95
+ },
+ "music": {
+  "mood": "epic",
+  "db": -25
+ },
+ "duration_range": [
+  60,
+  120
+ ],
+ "output": {
+  "width": 1920,
+  "height": 1080
+ },
+ "story": {
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "brand": {
+   "text": "HISTORY, ANIMATED",
+   "x": 0.03,
+   "y": 0.06
+  },
+  "theme": {
+   "accent": "#e8a33d",
+   "serif": true,
+   "grain": 0.06,
+   "vignette": 0.45
+  },
+  "captions": {
+   "enabled": false
+  }
+ },
+ "segments": [
+  {
+   "id": "d1",
+   "text": "Chapter one. The tank on Commercial Street.",
+   "pause": 0.6,
+   "scene": {
+    "layers": [
+     {
+      "type": "sky",
+      "preset": "ink"
+     },
+     {
+      "type": "particles",
+      "kind": "dust",
+      "count": 60
+     },
+     {
+      "type": "text",
+      "text": "Chapter *One*",
+      "y": 0.38,
+      "size": 120,
+      "font": "serif"
+     },
+     {
+      "type": "text",
+      "text": "The tank on Commercial Street",
+      "y": 0.55,
+      "size": 64,
+      "font": "body",
+      "anim": "rise",
+      "at": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "id": "d2",
+   "text": "In January 1919, Boston's North End was a crowded waterfront neighborhood of homes, warehouses and rail lines.",
+   "claims": [
+    "c1"
+   ],
+   "scene": {
+    "transition": "fade",
+    "source": "Natural Earth (map); Wikipedia, Great Molasses Flood",
+    "layers": [
+     {
+      "type": "map",
+      "style": "parchment",
+      "center": [
+       -95,
+       40
+      ],
+      "zoom": 1.6,
+      "to": {
+       "center": [
+        -71.06,
+        42.36
+       ],
+       "zoom": 5
+      },
+      "moveDur": 3.5,
+      "markers": [
+       {
+        "lon": -71.06,
+        "lat": 42.36,
+        "label": "Boston",
+        "at": 3.2
+       }
+      ],
+      "labels": [
+       {
+        "lon": -76,
+        "lat": 44.5,
+        "text": "United States",
+        "at": 0.5,
+        "size": 34,
+        "italic": true
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "d3",
+   "text": "Near the harbor stood a steel tank owned by the Purity Distilling Company. It could hold about 2.3 million gallons of molasses.",
+   "claims": [
+    "c1",
+    "c8"
+   ],
+   "scene": {
+    "transition": "wipe",
+    "camera": {
+     "zoom": [
+      1.0,
+      1.08
+     ]
+    },
+    "layers": [
+     {
+      "type": "sky",
+      "preset": "day"
+     },
+     {
+      "type": "terrain",
+      "kind": "city",
+      "layers": 3,
+      "base": 0.7,
+      "color": "#3d3a3f",
+      "haze": "#a9b8c9",
+      "windows": false,
+      "drift": 3
+     },
+     {
+      "type": "diagram",
+      "parts": [
+       {
+        "shape": "box",
+        "x": 0.5,
+        "y": 0.55,
+        "w": 420,
+        "h": 420,
+        "radius": 24,
+        "color": "#3b2d22",
+        "fill": "#5c4430"
+       },
+       {
+        "shape": "label",
+        "x": 0.75,
+        "y": 0.35,
+        "text": "~2.3 million US gallons",
+        "to": [
+         0.56,
+         0.45
+        ],
+        "at": "@2.3"
+       }
+      ]
+     },
+     {
+      "type": "label",
+      "kind": "illustrative",
+      "text": "illustration",
+      "x": 0.12,
+      "y": 0.1,
+      "align": "left"
+     }
+    ]
+   }
+  },
+  {
+   "id": "d4",
+   "text": "Purity was owned by the United States Industrial Alcohol Company, which had bought it in 1917.",
+   "scene": {
+    "transition": "fade",
+    "layers": [
+     {
+      "type": "sky",
+      "preset": "sepia"
+     },
+     {
+      "type": "silhouette",
+      "shape": "factory",
+      "x": 0.5,
+      "y": 0.85,
+      "size": 420,
+      "color": "#1f1610"
+     },
+     {
+      "type": "text",
+      "text": "Owned by *USIA* since 1917",
+      "y": 0.3,
+      "size": 84,
+      "font": "serif"
+     }
+    ]
+   },
+   "claims": [
+    "c9"
+   ]
+  },
+  {
+   "id": "d5",
+   "text": "Then, at about half past noon on January 15th, the tank failed.",
+   "claims": [
+    "c2"
+   ],
+   "scene": {
+    "transition": "flash",
+    "camera": {
+     "shake": 25
+    },
+    "layers": [
+     {
+      "type": "sky",
+      "preset": "storm"
+     },
+     {
+      "type": "icon",
+      "name": "clock",
+      "x": 0.32,
+      "y": 0.45,
+      "size": 260,
+      "color": "#f1ede4"
+     },
+     {
+      "type": "text",
+      "text": "*12:30* PM",
+      "x": 0.64,
+      "y": 0.4,
+      "size": 120
+     },
+     {
+      "type": "text",
+      "text": "January 15, 1919",
+      "x": 0.64,
+      "y": 0.56,
+      "size": 56,
+      "font": "body",
+      "anim": "rise",
+      "at": 0.6
+     }
+    ],
+    "sfx": [
+     {
+      "at": "@failed",
+      "name": "impact"
+     }
+    ]
+   }
+  },
+  {
+   "id": "d6",
+   "text": "Survivors and investigators described a wave estimated at up to 25 feet high, moving at roughly 35 miles per hour.",
+   "claims": [
+    "c3"
+   ],
+   "scene": {
+    "transition": "wipe",
+    "camera": {
+     "pan": [
+      [
+       50,
+       0
+      ],
+      [
+       -50,
+       0
+      ]
+     ]
+    },
+    "layers": [
+     {
+      "type": "sky",
+      "preset": "sepia"
+     },
+     {
+      "type": "terrain",
+      "kind": "city",
+      "layers": 2,
+      "base": 0.6,
+      "color": "#241a12",
+      "haze": "#7a5a3a",
+      "windows": false
+     },
+     {
+      "type": "terrain",
+      "kind": "waves",
+      "layers": 3,
+      "base": 0.85,
+      "amp": 0.18,
+      "color": "#2a1306",
+      "haze": "#8a4d1c",
+      "drift": 160
+     },
+     {
+      "type": "counter",
+      "from": 0,
+      "to": 25,
+      "suffix": " ft",
+      "x": 0.3,
+      "y": 0.28,
+      "size": 160,
+      "label": "estimated height",
+      "at": "@25"
+     },
+     {
+      "type": "counter",
+      "from": 0,
+      "to": 35,
+      "suffix": " mph",
+      "x": 0.7,
+      "y": 0.28,
+      "size": 160,
+      "label": "estimated speed",
+      "at": "@35",
+      "color": "#f1ede4"
+     }
+    ]
+   }
+  },
+  {
+   "id": "d7",
+   "text": "Twenty-one people died, and about 150 were injured.",
+   "claims": [
+    "c4"
+   ],
+   "scene": {
+    "transition": "fade",
+    "layers": [
+     {
+      "type": "sky",
+      "preset": "ink"
+     },
+     {
+      "type": "silhouette",
+      "shape": "crowd",
+      "x": 0.5,
+      "y": 0.92,
+      "size": 260,
+      "count": 15,
+      "color": "#2b2f3a"
+     },
+     {
+      "type": "counter",
+      "from": 0,
+      "to": 21,
+      "x": 0.33,
+      "y": 0.4,
+      "size": 200,
+      "label": "died"
+     },
+     {
+      "type": "counter",
+      "from": 0,
+      "to": 150,
+      "prefix": "~",
+      "x": 0.67,
+      "y": 0.4,
+      "size": 200,
+      "label": "injured",
+      "color": "#f1ede4",
+      "at": "@about"
+     }
+    ]
+   }
+  },
+  {
+   "id": "d8",
+   "text": "In the chapters ahead: why the cold made it so deadly, and who was held responsible.",
+   "scene": {
+    "transition": "fade",
+    "layers": [
+     {
+      "type": "sky",
+      "preset": "night",
+      "stars": 60
+     },
+     {
+      "type": "timeline",
+      "x": 0.15,
+      "w": 0.7,
+      "y": 0.55,
+      "items": [
+       {
+        "year": "Ch. 1",
+        "label": "The tank"
+       },
+       {
+        "year": "Ch. 2",
+        "label": "The cold"
+       },
+       {
+        "year": "Ch. 3",
+        "label": "The verdict"
+       }
+      ],
+      "progressDur": 1.0
+     },
+     {
+      "type": "text",
+      "text": "Next",
+      "y": 0.3,
+      "size": 90,
+      "font": "serif"
+     }
+    ]
+   }
+  }
+ ],
+ "claims": [
+  {
+   "id": "c1",
+   "text": "15 Jan 1919, North End Boston, tank held up to 2.3 million US gallons",
+   "type": "fact",
+   "sources": [
+    "s1"
+   ],
+   "status": "checked-tertiary"
+  },
+  {
+   "id": "c2",
+   "text": "Tank burst at approximately 12:30 pm",
+   "type": "fact",
+   "sources": [
+    "s1"
+   ],
+   "status": "checked-tertiary"
+  },
+  {
+   "id": "c3",
+   "text": "Wave about 25 ft high at peak, estimated 35 mph",
+   "type": "fact",
+   "sources": [
+    "s1"
+   ],
+   "status": "checked-tertiary"
+  },
+  {
+   "id": "c4",
+   "text": "21 killed, about 150 injured",
+   "type": "fact",
+   "sources": [
+    "s1"
+   ],
+   "status": "checked-tertiary"
+  },
+  {
+   "id": "c5",
+   "text": "2016 Harvard study: molasses cooled and thickened quickly, hampering rescue",
+   "type": "fact",
+   "sources": [
+    "s1"
+   ],
+   "status": "checked-tertiary"
+  },
+  {
+   "id": "c6",
+   "text": "119 residents sued USIA; auditor found USIA responsible after three years of hearings",
+   "type": "fact",
+   "sources": [
+    "s1"
+   ],
+   "status": "checked-tertiary"
+  },
+  {
+   "id": "c7",
+   "text": "USIA paid $628,000 in damages",
+   "type": "fact",
+   "sources": [
+    "s1"
+   ],
+   "status": "checked-tertiary"
+  },
+  {
+   "id": "c8",
+   "text": "Tank at Purity Distilling Company facility, 529 Commercial Street",
+   "type": "fact",
+   "sources": [
+    "s1"
+   ],
+   "status": "checked-tertiary"
+  },
+  {
+   "id": "c9",
+   "text": "USIA bought Purity Distilling in 1917",
+   "type": "fact",
+   "sources": [
+    "s1"
+   ],
+   "status": "checked-tertiary"
+  }
+ ],
+ "sources": [
+  {
+   "id": "s1",
+   "title": "Great Molasses Flood",
+   "publisher": "Wikipedia",
+   "url": "https://en.wikipedia.org/wiki/Great_Molasses_Flood",
+   "accessed": "2026-12-25",
+   "tier": "tertiary",
+   "note": "Facts confirmed against article text on access date; primary sources (Puleo 2003, court records) not yet consulted"
+  }
+ ],
+ "metadata": {
+  "titles": [
+   "The Great Molasses Flood (Chapter 1)"
+  ],
+  "description": "Documentary segment. Sources in metadata."
+ }
+}

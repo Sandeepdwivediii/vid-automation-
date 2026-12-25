@@ -56,3 +56,19 @@ Classification per spec vocabulary:
 
 ## Measurements not available
 Token usage of original workflow: UNMEASURED (no telemetry). Peak RAM per worker: UNMEASURED (to add in benchmark). Temperature: UNMEASURED (no sensor access).
+
+## Phase 1 prototypes (2026-12-25) — automated QA PASS, owner visual approval PENDING
+All produced end-to-end locally by `python -m studio.produce <dir>` (Kokoro TTS → faster-whisper alignment → compile → GPU render → procedural music → mix → H.264/AAC → QA). Paid API calls: 0. Scripts authored by the development agent (labelled `authored_by`), sources as listed in each script.
+
+| prototype | engine | res | dur s | MB | frames s* | encode s* | LUFS | TP dBFS | QA | open warnings |
+|---|---|---|---|---|---|---|---|---|---|---|
+| history (Molasses Flood) | motion | 1080×1920 | 58.8 | 60.5 | 47.9 | 36.6 | −14.2 | −1.9 | PASS | WER n1 0.105, n8 0.182 (number wording) |
+| business (US CPI, FRED CPIAUCNS) | motion | 1080×1920 | 39.0 | 8.6 | 24.7 | 13.6 | −14.3 | −1.9 | PASS | — |
+| mystery (Mary Celeste) | motion | 1080×1920 | 76.0 | 45.6 | 49.1 | 32.5 | −14.8 | −1.9 | PASS | — |
+| how things work (4-stroke) | motion | 1080×1920 | 49.2 | 13.9 | 29.4 | 19.5 | −14.1 | −1.9 | PASS | claims from dev-agent recall, source NOT fetched → must verify before publish |
+| roblox (Yawn Town, original) | blocky | 1080×1920 | 33.3 | 15.7 | 37.0 | 16.4 | −14.1 | −2.0 | PASS | below 45–60 s channel target |
+| documentary segment (Molasses ch.1) | motion | 1920×1080 | 58.4 | 55.1 | 43.5 | 35.7 | −14.1 | −1.9 | PASS | segment, not full 8–12 min doc |
+*last full render, GPU, 2 workers. Motion engine ≈35–40 fps at 1080p; blocky 1080p measured 27 fps in this run vs ~3 fps in the Phase 0 benchmark (Phase 0 numbers likely thermally depressed after a 10-min SwiftShader run — re-benchmark in Phase 7).
+
+Defects found by review and fixed in this phase: caption word spacing; counter/timeline `dur` name collision (layer vanished); caption-band overlaps (now a compile-time lint); true-peak +1.4 dBFS (limiter added); yuvj420p full-range output (now tv-range yuv420p); ASR number/abbreviation normalisation false positives; punctuation spacing after highlights; unsupported claim in documentary draft (removed); blocky framing (sign over mayor, unreadable wide shot).
+Known limitations: brown-box "tank" illustration weak; landscape layouts sparse; blocky `cry` pose hides face; WER gate is based on whisper base.en (may be noisy on short words); subjective quality only reviewed by the dev agent via contact sheets (not blinded, not owner).
