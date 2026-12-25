@@ -144,7 +144,7 @@ export const LAYERS = {
   map(c, L, X) { drawMap(c, L, X.lt, X.sdur, X.W, X.H, X.U, X.warn, X.F.body); },
   diagram(c, L, X) {
     // resolve meshing gears: {shape:'gear', meshWith:<index>, angle:<rad>} -> position, speed ratio and tooth phase
-    const parts = (L.parts || []).map(p => ({ ...p }));
+    const parts = (L.parts || []).map(p => ({ ...p, _sdur: X.sdur - (p.at ?? 0) }));
     for (const p of parts) if (p.shape === 'gear' && p.meshWith != null) {
       const g = parts[p.meshWith]; if (!g || g.shape !== 'gear') { X.warn('diagram: meshWith must reference an earlier gear'); continue; }
       const r1 = (g.r || 120), r2 = (p.r || 120), a = p.angle ?? 0, d = (r1 + r2) * .9 * X.U; // 0.9: teeth overlap

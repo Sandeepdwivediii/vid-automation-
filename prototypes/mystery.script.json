@@ -1,0 +1,40 @@
+{"id":"proto-mystery-celeste","channel":"mystery","format":"short","engine":"motion","authored_by":"dev-agent (Phase 1 prototype)","title":"The Mary Celeste",
+ "voice":{"id":"am_michael","speed":0.95},"music":{"mood":"mystery","db":-24},"duration_range":[45,90],
+ "story":{"width":1080,"height":1920,"fps":30,"brand":{"text":"THE UNEXPLAINED FILE"},"theme":{"accent":"#7ee0d0","accent2":"#8e6cff","grain":0.06,"vignette":0.5,"serif":true},"captions":{"y":0.75,"size":68}},
+ "segments":[
+  {"id":"n1","text":"December 4th, 1872. A ship is drifting in the Atlantic, between the Azores and Portugal.","claims":["c1"],"scene":{"source":"Wikipedia, Mary Celeste","layers":[
+    {"type":"map","style":"dark","center":[-30,40],"zoom":2.2,"to":{"center":[-17.25,38.33],"zoom":4.5},"moveDur":4,"colors":{"hl":"#7ee0d0"},"markers":[{"lon":-17.25,"lat":38.33,"label":"found here","at":3}],"labels":[{"lon":-27.5,"lat":39.6,"text":"Azores","at":"@Azores","size":38,"italic":true},{"lon":-8.2,"lat":40.4,"text":"Portugal","at":"@Portugal","size":38,"italic":true}]},
+    {"type":"text","text":"*1872*","y":0.18,"size":130}]}},
+  {"id":"n2","text":"Her name is the Mary Celeste. And there is no one on board.","claims":["c2"],"scene":{"transition":"fade","camera":{"zoom":[1.0,1.12],"pan":[[0,0],[0,20]]},"layers":[
+    {"type":"sky","preset":"night","stars":90,"moon":{"x":0.72,"y":0.2,"r":60}},{"type":"sea","y":0.6,"color":"#03101c","color2":"#0b2a40"},{"type":"silhouette","shape":"ship","x":0.45,"y":0.64,"size":460,"rock":0.05,"color":"#010409"},{"type":"particles","kind":"fog","count":12,"color":"#b7c4cc"},
+    {"type":"label","kind":"reconstruction","text":"illustration","x":0.5,"y":0.12},{"type":"text","text":"*Mary Celeste*","y":0.3,"size":120}]}},
+  {"id":"n3","text":"She had left New York in November, bound for Genoa, with ten people aboard: Captain Benjamin Briggs, his wife, their two-year-old daughter, and seven crew.","claims":["c3"],"scene":{"transition":"wipe","layers":[
+    {"type":"map","style":"dark","center":[-30,40],"zoom":1.6,"colors":{"hl":"#7ee0d0"},"routes":[{"path":[[-74,40.7],[-40,40],[-17,38],[-6,36],[8.9,44.4]],"dashed":true,"at":0.3,"dur":3}],"markers":[{"lon":-74,"lat":40.7,"label":"New York","at":"@New"},{"lon":8.9,"lat":44.4,"label":"Genoa","at":"@Genoa"}]},
+    {"type":"counter","from":0,"to":10,"y":0.6,"size":170,"label":"people aboard","at":"@ten"}]}},
+  {"id":"n4","text":"Her cargo, 1,701 barrels of alcohol, was intact.","claims":["c4"],"scene":{"transition":"zoom","layers":[{"type":"sky","preset":"ink"},{"type":"counter","from":0,"to":1701,"y":0.34,"size":210,"label":"barrels of alcohol","countDur":1.6},{"type":"label","kind":"verified","text":"cargo intact","x":0.5,"y":0.56,"at":"@intact"}]}},
+  {"id":"n5","text":"The ship was seaworthy and well supplied. Personal belongings were left behind. But the only lifeboat was gone.","claims":["c5"],"scene":{"transition":"fade","layers":[{"type":"sky","preset":"deep"},
+    {"type":"icon","name":"check","x":0.25,"y":0.3,"size":130,"color":"#3ddc84","at":"@seaworthy"},{"type":"text","text":"seaworthy","x":0.25,"y":0.4,"size":44,"font":"body","at":"@seaworthy"},
+    {"type":"icon","name":"check","x":0.5,"y":0.3,"size":130,"color":"#3ddc84","at":"@supplied."},{"type":"text","text":"supplies","x":0.5,"y":0.4,"size":44,"font":"body","at":"@supplied."},
+    {"type":"icon","name":"cross","x":0.75,"y":0.3,"size":130,"color":"#ff5a5a","at":"@lifeboat"},{"type":"text","text":"*lifeboat*","x":0.75,"y":0.4,"size":44,"font":"body","at":"@lifeboat"}]}},
+  {"id":"n6","text":"The last log entry was dated November 25th, near Santa Maria Island in the Azores. Then, nothing.","claims":["c6"],"scene":{"transition":"fade","layers":[{"type":"sky","preset":"sepia"},{"type":"particles","kind":"dust","count":40},
+    {"type":"document","title":"Last log entry (summary)","text":"25 November, 8 a.m. Off Santa Maria Island, Azores. After this: *nothing*.","y":0.34,"size":46},{"type":"label","kind":"reconstruction","text":"paraphrase, not original wording","x":0.5,"y":0.55,"size":28}]}},
+  {"id":"n7","text":"So what happened? One theory: fumes from the alcohol made the crew fear an explosion, and they fled.","claims":["c7"],"scene":{"transition":"wipe","layers":[{"type":"sky","preset":"night","stars":40},{"type":"label","kind":"hypothesis","x":0.5,"y":0.14},
+    {"type":"diagram","parts":[{"shape":"flame","x":0.5,"y":0.42,"size":170,"at":"@explosion"}]},{"type":"text","text":"Alcohol *fumes*?","y":0.25,"size":100}]}},
+  {"id":"n8","text":"Another: a waterspout, or a false reading that she was sinking. None of these has been proven.","claims":["c7"],"scene":{"transition":"wipe","layers":[{"type":"sky","preset":"storm"},{"type":"particles","kind":"rain","count":160},{"type":"label","kind":"hypothesis","x":0.5,"y":0.14},
+    {"type":"text","text":"Waterspout? *False alarm?*","y":0.3,"size":96},{"type":"label","kind":"unverified","text":"not proven","x":0.5,"y":0.5,"at":"@None"}]}},
+  {"id":"n9","text":"And many famous details come from fiction: an 1884 story by Arthur Conan Doyle.","claims":["c8"],"scene":{"transition":"fade","layers":[{"type":"sky","preset":"parchment"},{"type":"label","kind":"fiction","x":0.5,"y":0.14},
+    {"type":"document","title":"J. Habakuk Jephson's Statement","text":"A short story, 1884. It called the ship *Marie* Celeste, and many readers took it as fact.","y":0.36,"size":44}]}},
+  {"id":"n10","text":"What we do know: ten people left a seaworthy ship in the middle of the ocean. Why, is still a mystery.","scene":{"transition":"fade","camera":{"zoom":[1.0,1.15]},"layers":[{"type":"sky","preset":"night","stars":120},{"type":"sea","y":0.62,"color":"#020a12","color2":"#081c2c"},{"type":"silhouette","shape":"ship","x":0.6,"y":0.66,"size":300,"rock":0.05,"color":"#010409","move":{"dx":0.1}},
+    {"type":"icon","name":"question","x":0.5,"y":0.3,"size":220,"at":"@Why"}]}}
+ ],
+ "claims":[
+  {"id":"c1","type":"fact","text":"Found 4 Dec 1872 midway between Azores and mainland Portugal (38°20'N 17°15'W)","sources":["s1"],"status":"checked-tertiary"},
+  {"id":"c2","type":"fact","text":"Mary Celeste found with no one aboard","sources":["s1"],"status":"checked-tertiary"},
+  {"id":"c3","type":"fact","text":"Left New York for Genoa in Nov 1872 with Briggs, his wife, daughter (b. Oct 1870) and seven crew","sources":["s1"],"status":"checked-tertiary","note":"article gives Nov 5 (left pier) and Nov 7 (departure) — script avoids exact day"},
+  {"id":"c4","type":"fact","text":"Cargo 1,701 barrels of alcohol, intact","sources":["s1"],"status":"checked-tertiary"},
+  {"id":"c5","type":"fact","text":"Seaworthy, amply provisioned, belongings undisturbed, single lifeboat missing","sources":["s1"],"status":"checked-tertiary"},
+  {"id":"c6","type":"fact","text":"Last log entry 8 am 25 Nov, off Santa Maria Island, Azores","sources":["s1"],"status":"checked-tertiary"},
+  {"id":"c7","type":"hypothesis","text":"Theories incl. alcohol fumes/explosion fear, waterspout, false sounding; none proven","sources":["s1"],"status":"checked-tertiary"},
+  {"id":"c8","type":"fact","text":"Conan Doyle's 1884 'J. Habakuk Jephson's Statement' (Cornhill) spread myths, used 'Marie Celeste'","sources":["s1"],"status":"checked-tertiary"}],
+ "sources":[{"id":"s1","title":"Mary Celeste","publisher":"Wikipedia","url":"https://en.wikipedia.org/wiki/Mary_Celeste","accessed":"2026-12-25","tier":"tertiary","note":"Facts confirmed against article text on access date"}],
+ "metadata":{"titles":["The Ship Found With No One On Board","Mary Celeste: What Really Happened?"],"description":"In 1872 the Mary Celeste was found drifting, seaworthy, with no one aboard. Facts vs theories vs fiction."}}

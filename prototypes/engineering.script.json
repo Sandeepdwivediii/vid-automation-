@@ -1,0 +1,648 @@
+{
+ "id": "proto-engineering-4stroke",
+ "channel": "engineering",
+ "format": "short",
+ "engine": "motion",
+ "authored_by": "dev-agent (Phase 1 prototype)",
+ "title": "How a car engine works",
+ "voice": {
+  "id": "am_adam",
+  "speed": 1.0
+ },
+ "music": {
+  "mood": "bright",
+  "db": -27
+ },
+ "duration_range": [
+  45,
+  90
+ ],
+ "story": {
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "brand": {
+   "text": "HOW IT WORKS"
+  },
+  "theme": {
+   "accent": "#ffb400",
+   "accent2": "#45b7ff",
+   "grain": 0.03,
+   "vignette": 0.3
+  },
+  "captions": {
+   "y": 0.76,
+   "size": 66
+  }
+ },
+ "segments": [
+  {
+   "id": "n1",
+   "text": "Most car engines run on just four moves, repeated thousands of times a minute.",
+   "claims": [
+    "c1"
+   ],
+   "scene": {
+    "camera": {
+     "zoom": [
+      1.1,
+      1.0
+     ]
+    },
+    "layers": [
+     {
+      "type": "sky",
+      "preset": "blueprint"
+     },
+     {
+      "type": "label",
+      "kind": "simplified",
+      "text": "simplified model",
+      "x": 0.5,
+      "y": 0.12
+     },
+     {
+      "type": "diagram",
+      "parts": [
+       {
+        "shape": "piston",
+        "x": 0.5,
+        "y": 0.4,
+        "speed": 2.2,
+        "w": 200,
+        "h": 380,
+        "stroke": 130,
+        "fuel": false
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": "*4* strokes",
+      "y": 0.64,
+      "size": 110
+     }
+    ]
+   }
+  },
+  {
+   "id": "n2",
+   "text": "Step one: intake. The piston slides down and pulls in a mix of air and fuel.",
+   "claims": [
+    "c2"
+   ],
+   "scene": {
+    "transition": "wipe",
+    "layers": [
+     {
+      "type": "sky",
+      "preset": "blueprint"
+     },
+     {
+      "type": "text",
+      "text": "1 · *Intake*",
+      "y": 0.12,
+      "size": 84
+     },
+     {
+      "type": "diagram",
+      "parts": [
+       {
+        "shape": "piston",
+        "x": 0.5,
+        "y": 0.42,
+        "w": 200,
+        "h": 380,
+        "stroke": 130,
+        "phase": -1.5708,
+        "halfTurns": 1,
+        "valves": [
+         true,
+         false
+        ],
+        "fuel": false
+       },
+       {
+        "shape": "arrow",
+        "from": [
+         0.2,
+         0.2
+        ],
+        "to": [
+         0.4,
+         0.29
+        ],
+        "color": "#3ddc84",
+        "anim": "flow",
+        "at": "@pulls"
+       },
+       {
+        "shape": "label",
+        "x": 0.2,
+        "y": 0.25,
+        "text": "air + fuel",
+        "at": "@mix",
+        "color": "#3ddc84"
+       },
+       {
+        "shape": "arrow",
+        "from": [
+         0.82,
+         0.42
+        ],
+        "to": [
+         0.82,
+         0.56
+        ],
+        "at": "@down"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "n3",
+   "text": "Step two: compression. Both valves close, and the piston squeezes that mix into a tiny space.",
+   "claims": [
+    "c2"
+   ],
+   "scene": {
+    "transition": "wipe",
+    "layers": [
+     {
+      "type": "sky",
+      "preset": "blueprint"
+     },
+     {
+      "type": "text",
+      "text": "2 · *Compression*",
+      "y": 0.12,
+      "size": 84
+     },
+     {
+      "type": "diagram",
+      "parts": [
+       {
+        "shape": "piston",
+        "x": 0.5,
+        "y": 0.42,
+        "w": 200,
+        "h": 380,
+        "stroke": 130,
+        "phase": 1.5708,
+        "halfTurns": 1,
+        "valves": [
+         false,
+         false
+        ],
+        "fuelColor": "#3ddc84"
+       },
+       {
+        "shape": "arrow",
+        "from": [
+         0.82,
+         0.56
+        ],
+        "to": [
+         0.82,
+         0.42
+        ],
+        "at": "@squeezes"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "n4",
+   "text": "Step three: power. A spark ignites the mix, and the burning gas expands and shoves the piston down.",
+   "claims": [
+    "c2",
+    "c3"
+   ],
+   "scene": {
+    "transition": "flash",
+    "camera": {
+     "shake": 12
+    },
+    "layers": [
+     {
+      "type": "sky",
+      "preset": "blueprint"
+     },
+     {
+      "type": "text",
+      "text": "3 · *Power*",
+      "y": 0.12,
+      "size": 84
+     },
+     {
+      "type": "diagram",
+      "parts": [
+       {
+        "shape": "piston",
+        "x": 0.5,
+        "y": 0.42,
+        "w": 200,
+        "h": 380,
+        "stroke": 130,
+        "phase": -1.5708,
+        "halfTurns": 1,
+        "valves": [
+         false,
+         false
+        ],
+        "spark": 0.2,
+        "fuelColor": "#ff7a2f"
+       },
+       {
+        "shape": "bolt",
+        "x": 0.5,
+        "y": 0.25,
+        "size": 70,
+        "at": "@spark",
+        "dur": 0.3
+       },
+       {
+        "shape": "label",
+        "x": 0.78,
+        "y": 0.22,
+        "text": "spark plug",
+        "to": [
+         0.53,
+         0.29
+        ],
+        "at": "@spark"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     {
+      "at": "@ignites",
+      "name": "impact",
+      "gain": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "id": "n5",
+   "text": "Step four: exhaust. The piston rises again and pushes the burnt gas out.",
+   "claims": [
+    "c2"
+   ],
+   "scene": {
+    "transition": "wipe",
+    "layers": [
+     {
+      "type": "sky",
+      "preset": "blueprint"
+     },
+     {
+      "type": "text",
+      "text": "4 · *Exhaust*",
+      "y": 0.12,
+      "size": 84
+     },
+     {
+      "type": "diagram",
+      "parts": [
+       {
+        "shape": "piston",
+        "x": 0.5,
+        "y": 0.42,
+        "w": 200,
+        "h": 380,
+        "stroke": 130,
+        "phase": 1.5708,
+        "halfTurns": 1,
+        "valves": [
+         false,
+         true
+        ],
+        "fuelColor": "#777777"
+       },
+       {
+        "shape": "arrow",
+        "from": [
+         0.6,
+         0.29
+        ],
+        "to": [
+         0.82,
+         0.2
+        ],
+        "color": "#ff7a59",
+        "anim": "flow",
+        "at": "@pushes"
+       }
+      ]
+     },
+     {
+      "type": "particles",
+      "kind": "fog",
+      "count": 6,
+      "color": "#9aa7b6"
+     }
+    ]
+   }
+  },
+  {
+   "id": "n6",
+   "text": "That's one full cycle, and it takes two turns of the crankshaft.",
+   "claims": [
+    "c4"
+   ],
+   "scene": {
+    "transition": "zoom",
+    "layers": [
+     {
+      "type": "sky",
+      "preset": "blueprint"
+     },
+     {
+      "type": "diagram",
+      "parts": [
+       {
+        "shape": "gear",
+        "x": 0.5,
+        "y": 0.36,
+        "r": 200,
+        "teeth": 16,
+        "speed": 0.4
+       },
+       {
+        "shape": "circle",
+        "x": 0.5,
+        "y": 0.36,
+        "r": 60,
+        "fill": "#0b2747",
+        "label": "×2",
+        "textColor": "#ffb400",
+        "size": 60
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": "*2* turns = 1 cycle",
+      "y": 0.62,
+      "size": 90
+     }
+    ]
+   }
+  },
+  {
+   "id": "n6b",
+   "text": "All that up and down motion turns the crankshaft, and through the gearbox, the wheels.",
+   "claims": [
+    "c6"
+   ],
+   "scene": {
+    "transition": "wipe",
+    "layers": [
+     {
+      "type": "sky",
+      "preset": "blueprint"
+     },
+     {
+      "type": "diagram",
+      "parts": [
+       {
+        "shape": "piston",
+        "x": 0.3,
+        "y": 0.36,
+        "w": 150,
+        "h": 300,
+        "stroke": 100,
+        "speed": 1.0,
+        "fuel": false
+       },
+       {
+        "shape": "gear",
+        "x": 0.62,
+        "y": 0.52,
+        "r": 110,
+        "teeth": 12,
+        "speed": 1.0,
+        "at": "@crankshaft"
+       },
+       {
+        "shape": "gear",
+        "meshWith": 1,
+        "r": 70,
+        "angle": -0.9,
+        "color": "#45b7ff",
+        "at": "@gearbox"
+       },
+       {
+        "shape": "label",
+        "x": 0.62,
+        "y": 0.66,
+        "text": "crankshaft",
+        "at": "@crankshaft"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "n6c",
+   "text": "A four cylinder engine fires its cylinders in turn, so one of them is always on its power stroke.",
+   "claims": [
+    "c7"
+   ],
+   "scene": {
+    "transition": "wipe",
+    "layers": [
+     {
+      "type": "sky",
+      "preset": "blueprint"
+     },
+     {
+      "type": "label",
+      "kind": "simplified",
+      "text": "simplified model",
+      "x": 0.5,
+      "y": 0.12
+     },
+     {
+      "type": "diagram",
+      "parts": [
+       {
+        "shape": "piston",
+        "x": 0.2,
+        "y": 0.38,
+        "w": 110,
+        "h": 240,
+        "stroke": 80,
+        "speed": 0.8,
+        "phase": 0
+       },
+       {
+        "shape": "piston",
+        "x": 0.4,
+        "y": 0.38,
+        "w": 110,
+        "h": 240,
+        "stroke": 80,
+        "speed": 0.8,
+        "phase": 3.1416
+       },
+       {
+        "shape": "piston",
+        "x": 0.6,
+        "y": 0.38,
+        "w": 110,
+        "h": 240,
+        "stroke": 80,
+        "speed": 0.8,
+        "phase": 3.1416
+       },
+       {
+        "shape": "piston",
+        "x": 0.8,
+        "y": 0.38,
+        "w": 110,
+        "h": 240,
+        "stroke": 80,
+        "speed": 0.8,
+        "phase": 0
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": "*4* cylinders",
+      "y": 0.62,
+      "size": 90
+     }
+    ]
+   }
+  },
+  {
+   "id": "n7",
+   "text": "The basic design was built by Nicolaus Otto in 1876, and it still drives most cars today.",
+   "claims": [
+    "c5"
+   ],
+   "scene": {
+    "transition": "fade",
+    "layers": [
+     {
+      "type": "sky",
+      "preset": "sepia"
+     },
+     {
+      "type": "timeline",
+      "y": 0.4,
+      "items": [
+       {
+        "year": 1876,
+        "label": "Otto's engine"
+       },
+       {
+        "year": 2026,
+        "label": "Still in use"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": "Since *1876*",
+      "y": 0.2,
+      "size": 120,
+      "font": "serif"
+     }
+    ]
+   }
+  }
+ ],
+ "claims": [
+  {
+   "id": "c1",
+   "type": "fact",
+   "text": "Typical car petrol engines are four-stroke and run at thousands of rpm",
+   "sources": [
+    "s1"
+   ],
+   "status": "textbook (dev-agent recall; source not fetched)"
+  },
+  {
+   "id": "c2",
+   "type": "fact",
+   "text": "Four strokes: intake, compression, power (combustion), exhaust",
+   "sources": [
+    "s1"
+   ],
+   "status": "textbook (dev-agent recall; source not fetched)"
+  },
+  {
+   "id": "c3",
+   "type": "fact",
+   "text": "In spark-ignition engines a spark plug ignites the compressed mixture",
+   "sources": [
+    "s1"
+   ],
+   "status": "textbook (dev-agent recall; source not fetched)"
+  },
+  {
+   "id": "c4",
+   "type": "fact",
+   "text": "A four-stroke cycle takes two crankshaft revolutions (720 degrees)",
+   "sources": [
+    "s1"
+   ],
+   "status": "textbook (dev-agent recall; source not fetched)"
+  },
+  {
+   "id": "c5",
+   "type": "fact",
+   "text": "Nicolaus Otto built the first practical four-stroke engine in 1876",
+   "sources": [
+    "s1"
+   ],
+   "status": "textbook (dev-agent recall; source not fetched)"
+  },
+  {
+   "id": "c6",
+   "type": "fact",
+   "text": "Reciprocating piston motion turns the crankshaft; drivetrain (gearbox) transmits to wheels",
+   "sources": [
+    "s1"
+   ],
+   "status": "textbook (dev-agent recall; source not fetched)"
+  },
+  {
+   "id": "c7",
+   "type": "fact",
+   "text": "In an inline-4 four-stroke engine power strokes occur every 180 degrees, so one cylinder is always on its power stroke",
+   "sources": [
+    "s1"
+   ],
+   "status": "textbook (dev-agent recall; source not fetched)"
+  }
+ ],
+ "sources": [
+  {
+   "id": "s1",
+   "title": "Four-stroke engine",
+   "publisher": "Wikipedia",
+   "url": "https://en.wikipedia.org/wiki/Four-stroke_engine",
+   "accessed": "not fetched",
+   "tier": "tertiary",
+   "note": "Phase 1 prototype; research agent must fetch and verify before publication"
+  }
+ ],
+ "metadata": {
+  "titles": [
+   "Your Car Engine Does Just 4 Moves",
+   "How a Car Engine Works in 60 Seconds"
+  ],
+  "description": "The four-stroke cycle, animated. Simplified model."
+ }
+}

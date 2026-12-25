@@ -32,8 +32,12 @@ export const mix = (c1, c2, t) => { const a = rgb(c1), b = rgb(c2); return [lerp
 export const shade = (c, f) => f >= 0 ? mix(c, '#ffffff', f) : mix(c, '#000000', -f);
 // *highlight* markup -> [{w, hl}]
 export function parseMarkup(text) {
-  const out = []; let hl = false;
-  for (const tok of String(text).split(/(\*)/)) { if (tok === '*') { hl = !hl; continue; } for (const w of tok.split(/\s+/).filter(Boolean)) out.push({ w, hl }); }
+  // punctuation directly after a closing '*' (e.g. "*fumes*?") is glued to the previous word, not spaced
+  const out = []; let hl = false, glue = false;
+  for (const tok of String(text).split(/(\*)/)) {
+    if (tok === '*') { hl = !hl; continue; }
+    tok.split(/(\s+)/).forEach((p, i) => { if (!p) return; if (/^\s+$/.test(p)) { glue = false; return; } if (glue && i === 0 && out.length) out[out.length - 1].w += p; else out.push({ w: p, hl }); glue = true; });
+  }
   return out;
 }
 export const plain = t => String(t || '').replace(/\*/g, '');
