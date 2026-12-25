@@ -1,0 +1,820 @@
+{
+ "id": "proto-roblox-yawntown",
+ "channel": "roblox",
+ "format": "short",
+ "engine": "blocky",
+ "authored_by": "dev-agent (Phase 1 prototype, original story)",
+ "title": "Yawn Town",
+ "voice": {
+  "id": "am_puck",
+  "speed": 1.0
+ },
+ "music": {
+  "mood": "bright",
+  "db": -26
+ },
+ "duration_range": [
+  30,
+  60
+ ],
+ "audience": "general (not made for kids designation to be decided by owner)",
+ "segments": [
+  {
+   "id": "n1",
+   "text": "In this town, if you yawn, everyone near you falls asleep.",
+   "pause": 0.3
+  },
+  {
+   "id": "n2",
+   "text": "Leo learned this during a math test.",
+   "pause": 0.25
+  },
+  {
+   "id": "n3",
+   "text": "One tiny yawn, and the whole class was out cold.",
+   "pause": 0.2
+  },
+  {
+   "id": "n4",
+   "text": "Even the teacher.",
+   "pause": 0.3
+  },
+  {
+   "id": "n5",
+   "text": "The test got cancelled. Best day ever.",
+   "pause": 0.45
+  },
+  {
+   "id": "n5b",
+   "text": "The next morning, the mayor banned yawning.",
+   "pause": 0.3
+  },
+  {
+   "id": "n5c",
+   "text": "So Leo held in every single yawn, for six hours.",
+   "pause": 0.3
+  },
+  {
+   "id": "n5d",
+   "text": "It was the hardest day of his life.",
+   "pause": 0.45
+  },
+  {
+   "id": "n6",
+   "text": "At home, his dad was stuck on a work call at midnight.",
+   "pause": 0.25
+  },
+  {
+   "id": "n7",
+   "text": "Leo walked in, and yawned.",
+   "pause": 0.2
+  },
+  {
+   "id": "n8",
+   "text": "His dad was asleep in two seconds.",
+   "pause": 0.3
+  },
+  {
+   "id": "n9",
+   "text": "Leo smiled. Mission complete.",
+   "pause": 0.4
+  },
+  {
+   "id": "n10",
+   "text": "But here's the thing about yawns... they're contagious.",
+   "pause": 0.5
+  },
+  {
+   "id": "n11",
+   "text": "Goodnight, Leo.",
+   "pause": 0.2
+  }
+ ],
+ "story": {
+  "title": "Yawn Town",
+  "fps": 30,
+  "style": {
+   "caption": {
+    "size": 50,
+    "y": 0.725
+   },
+   "saturate": 1.15
+  },
+  "cast": {
+   "hero": {
+    "preset": "kid",
+    "hat": "cap_back",
+    "shirt": "#ff8a1f"
+   },
+   "teacher": {
+    "preset": "teacher"
+   },
+   "dad": {
+    "preset": "dad"
+   },
+   "mayor": {
+    "preset": "mayor",
+    "expr": "angry"
+   }
+  },
+  "shots": [
+   {
+    "set": "plaza",
+    "mood": "day",
+    "lines": [
+     "In this town,",
+     "if you *yawn,*",
+     "everyone near you",
+     "falls *asleep.*"
+    ],
+    "cast": {
+     "hero": {
+      "spot": "front",
+      "do": [
+       {
+        "do": "yawn",
+        "at": "if you *yawn,*",
+        "dur": 1.0
+       },
+       {
+        "expr": "yawn",
+        "at": "if you *yawn,*"
+       }
+      ]
+     },
+     "s1": {
+      "at": [
+       2.2,
+       0,
+       7.5
+      ],
+      "do": [
+       {
+        "do": "sleepstand",
+        "at": "falls *asleep.*",
+        "dur": 3
+       },
+       {
+        "expr": "asleep",
+        "at": "falls *asleep.*"
+       }
+      ]
+     },
+     "s2": {
+      "at": [
+       -4.5,
+       0,
+       7
+      ],
+      "do": [
+       {
+        "do": "sleepstand",
+        "at": "falls *asleep.*",
+        "dur": 3
+       },
+       {
+        "expr": "asleep",
+        "at": "falls *asleep.*"
+       }
+      ]
+     }
+    },
+    "extras": {
+     "walkers": 4
+    },
+    "camera": {
+     "on": "hero",
+     "shot": "full",
+     "move": "push"
+    },
+    "fx": [
+     {
+      "icon": "yawn",
+      "on": "hero",
+      "at": "if you *yawn,*",
+      "dur": 1.0
+     },
+     {
+      "icon": "zzz",
+      "on": "s1",
+      "at": "falls *asleep.*",
+      "dur": 1.4
+     },
+     {
+      "punch": 0.15,
+      "at": "falls *asleep.*"
+     }
+    ]
+   },
+   {
+    "set": "classroom",
+    "setOpts": {
+     "board": "MATH TEST\n7 x 8 = ?"
+    },
+    "mood": "day",
+    "in": "whip",
+    "lines": [
+     "Leo learned this",
+     "during a *math test.*"
+    ],
+    "cast": {
+     "hero": {
+      "spot": "desk2",
+      "expr": "nervous"
+     },
+     "kid2": {
+      "spot": "desk1"
+     },
+     "kid3": {
+      "spot": "desk3"
+     },
+     "teacher": {
+      "spot": "teacher",
+      "expr": "sus"
+     }
+    },
+    "camera": {
+     "on": "hero",
+     "shot": "medium",
+     "move": "push"
+    },
+    "fx": [
+     {
+      "icon": "sweat",
+      "on": "hero",
+      "at": "during a *math test.*",
+      "dur": 1.0
+     }
+    ]
+   },
+   {
+    "set": "classroom",
+    "setOpts": {
+     "board": "MATH TEST\n7 x 8 = ?"
+    },
+    "mood": "day",
+    "lines": [
+     "One tiny yawn,",
+     "and the *whole class*",
+     "was out cold."
+    ],
+    "cast": {
+     "hero": {
+      "spot": "desk2",
+      "do": [
+       {
+        "do": "yawn",
+        "at": 0,
+        "dur": 1.0
+       }
+      ]
+     },
+     "kid2": {
+      "spot": "desk1",
+      "do": [
+       {
+        "expr": "asleep",
+        "at": "and the *whole class*"
+       },
+       {
+        "do": "sleepstand",
+        "at": "and the *whole class*",
+        "dur": 3
+       }
+      ]
+     },
+     "kid3": {
+      "spot": "desk3",
+      "do": [
+       {
+        "expr": "asleep",
+        "at": "and the *whole class*"
+       },
+       {
+        "do": "sleepstand",
+        "at": "and the *whole class*",
+        "dur": 3
+       }
+      ]
+     },
+     "kid4": {
+      "spot": "desk4",
+      "do": [
+       {
+        "expr": "asleep",
+        "at": "was out cold."
+       }
+      ]
+     }
+    },
+    "camera": {
+     "on": "kid3",
+     "shot": "medium",
+     "from": "front-left",
+     "move": "push"
+    },
+    "fx": [
+     {
+      "icon": "zzz",
+      "on": "kid3",
+      "at": "was out cold.",
+      "dur": 1.2
+     }
+    ]
+   },
+   {
+    "set": "classroom",
+    "setOpts": {
+     "board": "MATH TEST\n7 x 8 = ?"
+    },
+    "mood": "day",
+    "lines": [
+     "Even the *teacher.*"
+    ],
+    "cast": {
+     "teacher": {
+      "spot": "teacher",
+      "do": [
+       {
+        "do": "sleepstand",
+        "at": 0,
+        "dur": 2.5
+       },
+       {
+        "expr": "asleep",
+        "at": 0.2
+       }
+      ]
+     }
+    },
+    "camera": {
+     "on": "teacher",
+     "shot": "close",
+     "move": "push"
+    },
+    "fx": [
+     {
+      "icon": "zzz",
+      "on": "teacher",
+      "at": 0.3,
+      "dur": 1.5
+     }
+    ]
+   },
+   {
+    "set": "classroom",
+    "setOpts": {
+     "board": "MATH TEST\n7 x 8 = ?"
+    },
+    "mood": "day",
+    "lines": [
+     "The test got *cancelled.*",
+     "Best day ever."
+    ],
+    "cast": {
+     "hero": {
+      "spot": "desk2",
+      "expr": "happy",
+      "do": [
+       {
+        "do": "cheer",
+        "at": "Best day ever.",
+        "dur": 1.2
+       }
+      ]
+     }
+    },
+    "camera": {
+     "on": "hero",
+     "shot": "medium",
+     "move": "push"
+    },
+    "fx": [
+     {
+      "stamp": "CANCELLED!",
+      "at": "The test got *cancelled.*"
+     }
+    ]
+   },
+   {
+    "set": "plaza",
+    "setOpts": {
+     "stage": true
+    },
+    "mood": "day",
+    "in": "flash",
+    "lines": [
+     "The next morning,",
+     "the mayor banned *yawning.*"
+    ],
+    "cast": {
+     "mayor": {
+      "spot": "podium",
+      "do": [
+       {
+        "do": "slam",
+        "at": "the mayor banned *yawning.*",
+        "times": 1
+       }
+      ]
+     }
+    },
+    "crowd": {
+     "n": 16,
+     "rows": 2
+    },
+    "camera": {
+     "on": "mayor",
+     "shot": "wide",
+     "angle": "low",
+     "move": "push"
+    },
+    "fx": [
+     {
+      "sign": {
+       "text": "NO\nYAWNING",
+       "icon": "yawn",
+       "slash": true
+      },
+      "at": "the mayor banned *yawning.*",
+      "until": "end"
+     }
+    ]
+   },
+   {
+    "set": "classroom",
+    "setOpts": {
+     "board": "HISTORY\nPAGE 412"
+    },
+    "mood": "day",
+    "lines": [
+     "So Leo held in",
+     "every single *yawn,*",
+     "for six hours."
+    ],
+    "cast": {
+     "hero": {
+      "spot": "desk2",
+      "expr": "strain",
+      "do": [
+       {
+        "do": "tremble",
+        "at": 0,
+        "dur": 4
+       }
+      ]
+     },
+     "kid2": {
+      "spot": "desk1",
+      "expr": "blank"
+     },
+     "teacher": {
+      "spot": "teacher",
+      "do": [
+       {
+        "do": "talk",
+        "at": 0,
+        "dur": 4
+       }
+      ]
+     }
+    },
+    "camera": {
+     "on": "hero",
+     "shot": "close",
+     "move": "push"
+    },
+    "fx": [
+     {
+      "icon": "sweat",
+      "on": "hero",
+      "at": "every single *yawn,*",
+      "dur": 1.0
+     },
+     {
+      "icon": "clock",
+      "pos": [
+       0.5,
+       0.22
+      ],
+      "at": "for six hours.",
+      "dur": 1.2
+     }
+    ]
+   },
+   {
+    "set": "classroom",
+    "setOpts": {
+     "board": "HISTORY\nPAGE 412"
+    },
+    "mood": "sunset",
+    "lines": [
+     "It was the hardest day",
+     "of his *life.*"
+    ],
+    "cast": {
+     "hero": {
+      "spot": "desk2",
+      "expr": "cry",
+      "do": [
+       {
+        "do": "cry",
+        "at": 0.3,
+        "dur": 2.5
+       }
+      ]
+     }
+    },
+    "camera": {
+     "on": "hero",
+     "shot": "cowboy",
+     "from": "front",
+     "move": "pull"
+    },
+    "fx": []
+   },
+   {
+    "set": "living_room",
+    "mood": "night",
+    "in": "fade",
+    "lines": [
+     "At home,",
+     "his dad was stuck",
+     "on a *work call*",
+     "at midnight."
+    ],
+    "cast": {
+     "dad": {
+      "spot": "sofa",
+      "hold": "laptop",
+      "expr": "sleepy",
+      "do": [
+       {
+        "do": "type",
+        "at": 0,
+        "dur": 5
+       }
+      ]
+     }
+    },
+    "camera": {
+     "on": "dad",
+     "shot": "medium",
+     "move": "push"
+    },
+    "fx": [
+     {
+      "say": "...and next slide...",
+      "on": "dad",
+      "at": "on a *work call*",
+      "dur": 1.4
+     },
+     {
+      "icon": "clock",
+      "pos": [
+       0.5,
+       0.25
+      ],
+      "at": "at midnight.",
+      "dur": 1.0
+     }
+    ]
+   },
+   {
+    "set": "living_room",
+    "mood": "night",
+    "lines": [
+     "Leo walked in,",
+     "and *yawned.*"
+    ],
+    "cast": {
+     "hero": {
+      "spot": "door",
+      "do": [
+       {
+        "do": "walk",
+        "at": 0,
+        "to": [
+         0,
+         0,
+         2
+        ],
+        "dur": 1.0
+       },
+       {
+        "do": "yawn",
+        "at": "and *yawned.*",
+        "dur": 1.0
+       },
+       {
+        "expr": "yawn",
+        "at": "and *yawned.*"
+       }
+      ]
+     },
+     "dad": {
+      "spot": "sofa",
+      "hold": "laptop"
+     }
+    },
+    "camera": {
+     "on": "hero",
+     "shot": "full",
+     "move": "track-left"
+    },
+    "fx": [
+     {
+      "icon": "yawn",
+      "on": "hero",
+      "at": "and *yawned.*",
+      "dur": 1.0
+     }
+    ]
+   },
+   {
+    "set": "living_room",
+    "mood": "night",
+    "lines": [
+     "His dad was asleep",
+     "in *two seconds.*"
+    ],
+    "cast": {
+     "dad": {
+      "spot": "sofa",
+      "hold": "laptop",
+      "do": [
+       {
+        "expr": "asleep",
+        "at": 0.2
+       },
+       {
+        "do": "sleepstand",
+        "at": 0.2,
+        "dur": 3
+       }
+      ]
+     }
+    },
+    "camera": {
+     "on": "dad",
+     "shot": "close",
+     "move": "push"
+    },
+    "fx": [
+     {
+      "icon": "zzz",
+      "on": "dad",
+      "at": 0.4,
+      "dur": 1.6
+     },
+     {
+      "punch": 0.15,
+      "at": "in *two seconds.*"
+     }
+    ]
+   },
+   {
+    "set": "living_room",
+    "mood": "night",
+    "lines": [
+     "Leo smiled.",
+     "Mission *complete.*"
+    ],
+    "cast": {
+     "hero": {
+      "at": [
+       0,
+       0,
+       2
+      ],
+      "expr": "smirk",
+      "do": [
+       {
+        "do": "salute",
+        "at": "Mission *complete.*",
+        "dur": 1.0
+       }
+      ]
+     }
+    },
+    "camera": {
+     "on": "hero",
+     "shot": "medium",
+     "move": "push"
+    },
+    "fx": [
+     {
+      "glint": "hero",
+      "at": "Mission *complete.*"
+     }
+    ]
+   },
+   {
+    "set": "living_room",
+    "mood": "night",
+    "lines": [
+     "But here's the thing",
+     "about yawns...",
+     "they're *contagious.*"
+    ],
+    "cast": {
+     "hero": {
+      "at": [
+       0,
+       0,
+       2
+      ],
+      "expr": "surprised",
+      "do": [
+       {
+        "expr": "sleepy",
+        "at": "they're *contagious.*"
+       },
+       {
+        "do": "yawn",
+        "at": "they're *contagious.*",
+        "dur": 1.2
+       }
+      ]
+     }
+    },
+    "camera": {
+     "on": "hero",
+     "shot": "close",
+     "move": "push"
+    },
+    "fx": [
+     {
+      "icon": "exclaim",
+      "on": "hero",
+      "at": "about yawns...",
+      "dur": 0.8
+     }
+    ]
+   },
+   {
+    "set": "living_room",
+    "mood": "night",
+    "lines": [
+     "*Goodnight,* Leo."
+    ],
+    "cast": {
+     "hero": {
+      "at": [
+       0,
+       0,
+       2
+      ],
+      "do": [
+       {
+        "do": "fall",
+        "dir": "back",
+        "at": 0.3,
+        "dur": 1.0
+       },
+       {
+        "expr": "asleep",
+        "at": 0.2
+       }
+      ]
+     },
+     "dad": {
+      "spot": "sofa",
+      "hold": "laptop",
+      "expr": "asleep"
+     }
+    },
+    "camera": {
+     "on": [
+      "hero",
+      "dad"
+     ],
+     "shot": "wide",
+     "move": "pull"
+    },
+    "fx": [
+     {
+      "icon": "zzz",
+      "on": "hero",
+      "at": 0.9,
+      "dur": 1.5
+     },
+     {
+      "fade": "out",
+      "at": "end",
+      "dur": 0.5
+     }
+    ]
+   }
+  ]
+ },
+ "claims": [],
+ "sources": [],
+ "metadata": {
+  "titles": [
+   "In This Town, Yawning Is a Superpower",
+   "Yawn Town"
+  ],
+  "description": "An original blocky-animated comedy. Not affiliated with or endorsed by Roblox Corporation."
+ }
+}

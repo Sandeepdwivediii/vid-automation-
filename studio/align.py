@@ -39,6 +39,7 @@ def norm_tokens(text: str) -> list[str]:
 
 def wer(ref: list[str], hyp: list[str]) -> float:
     if not ref: return 0.0
+    if "".join(ref) == "".join(hyp): return 0.0  # compounds: "goodnight" vs "good night"
     sm = difflib.SequenceMatcher(a=ref, b=hyp, autojunk=False); match = sum(b.size for b in sm.get_matching_blocks())
     return round(1 - match / max(len(ref), 1), 3)
 
