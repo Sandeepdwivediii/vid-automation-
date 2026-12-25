@@ -3,7 +3,7 @@
 Narration is authoritative: we synthesize per segment and measure real durations; nothing is time-stretched.
 """
 from __future__ import annotations
-import hashlib, json, wave
+import hashlib, json, re, wave
 from dataclasses import dataclass
 from pathlib import Path
 import numpy as np
@@ -66,22 +66,41 @@ def trim(x: np.ndarray, sr: int, thr_db: float = -45) -> np.ndarray:
     pad = int(.04 * sr); return x[max(0, idx[0] - pad): idx[-1] + pad]
 
 
+def sentence_gap(sentence: str, base: float) -> float:
+    """Breath after a sentence, by how it ends: trailing '...' = suspense beat, '?' = let it land, one-word line = dramatic."""
+    t = sentence.strip()
+    if t.endswith(("...", "…")): return base + .45
+    if t.endswith("?"): return base + .2
+    if len(t.split()) <= 2: return base + .3
+    return base
+
+
+def synth_sentences(provider, text, voice, speed, lang, gap):
+    sents = [x for x in re.split(r"(?<=[.!?…])\s+(?=[A-Z0-9\"'])", text.strip()) if x.strip()]
+    parts, sr = [], None
+    for i, st in enumerate(sents):
+        syn = provider.synthesize(st, voice, speed, lang); sr = syn.sr; parts.append(trim(syn.samples, sr))
+        if i < len(sents) - 1: parts.append(np.zeros(int(sentence_gap(st, gap) * sr), np.float32))
+    return np.concatenate(parts), sr
+
+
 def narrate(segments: list[dict], voice_cfg: dict, out_dir: Path, provider: VoiceProvider | None = None, lead: float = .35, tail: float = .8) -> dict:
     """Synthesize each segment (cached by content hash), concatenate with script pauses.
     Returns timing dict: {total, sr, segments:[{id,text,start,end,audio,sha}]}. Writes audio/vo.wav."""
     cache = out_dir / "build" / "tts_cache"; cache.mkdir(parents=True, exist_ok=True)
     voice, speed, lang = voice_cfg.get("id", "am_michael"), float(voice_cfg.get("speed", 1.0)), voice_cfg.get("lang", "en-us")
+    sp_gap = float(voice_cfg.get("sentence_pause", .22))
     parts, segs, t, sr = [], [], lead, None
     for s in segments:
-        key = hashlib.sha256(json.dumps([s["text"], voice, speed, lang, KokoroVoice.MODEL], ensure_ascii=False).encode()).hexdigest()[:16]
+        sspeed = float(s.get("speed") or speed)
+        key = hashlib.sha256(json.dumps([s["text"], voice, sspeed, lang, sp_gap, KokoroVoice.MODEL, "sent-v1"], ensure_ascii=False).encode()).hexdigest()[:16]
         f = cache / f"{s['id']}_{key}.wav"
         if f.exists():
             import soundfile as sf
             x, sr0 = sf.read(str(f), dtype="float32")
         else:
             provider = provider or KokoroVoice()
-            syn = provider.synthesize(s["text"], voice, speed, lang)
-            x, sr0 = trim(syn.samples, syn.sr), syn.sr
+            x, sr0 = synth_sentences(provider, s["text"], voice, sspeed, lang, sp_gap)
             write_wav(f, x, sr0)
         if sr and sr0 != sr: raise VoiceError("sample-rate mismatch between segments")
         sr = sr0; d = len(x) / sr
@@ -92,7 +111,7 @@ def narrate(segments: list[dict], voice_cfg: dict, out_dir: Path, provider: Voic
     for st, x in parts:
         i = int(round(st * sr)); buf[i:i + len(x)] += x
     write_wav(out_dir / "audio" / "vo.wav", buf, sr)
-    timing = {"total": round(total, 3), "sr": sr, "voice": voice, "speed": speed, "provider": "kokoro", "model": KokoroVoice.MODEL, "segments": segs}
+    timing = {"total": round(total, 3), "sr": sr, "voice": voice, "speed": speed, "fx": voice_cfg.get("fx", "none"), "provider": "kokoro", "model": KokoroVoice.MODEL, "segments": segs}
     (out_dir / "build").mkdir(exist_ok=True)
     (out_dir / "build" / "segments.json").write_text(json.dumps(timing, indent=1, ensure_ascii=False), encoding="utf-8")
     return timing

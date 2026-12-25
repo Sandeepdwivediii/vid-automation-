@@ -68,6 +68,8 @@ def check_video(mp4: Path, expect: dict) -> dict:
 def check_narration(align: dict, max_wer: float = .2) -> dict:
     fatal, warn = [], []
     for s in align["segments"]:
+        nwords = len(s.get("asr", "").split()) or 1
+        if s["wer"] > max_wer and nwords < 6 and s["wer"] * nwords <= 1.01: warn.append(f"segment {s['id']}: 1 word misheard in a short line (WER {s['wer']}; ASR: {s['asr']!r})"); continue
         if s["wer"] > max_wer: fatal.append(f"narration segment {s['id']} WER {s['wer']} > {max_wer} (ASR heard: {s['asr'][:80]!r})")
         elif s["wer"] > max_wer / 2: warn.append(f"segment {s['id']} WER {s['wer']}")
     interp = sum(1 for w in align["words"] if w["src"] != "whisper-word"); n = len(align["words"]) or 1

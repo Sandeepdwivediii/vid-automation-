@@ -52,6 +52,7 @@ class Segment(Strict):
     id: str = Field(pattern=r"^[A-Za-z0-9_]+$")
     text: str = Field(min_length=1, max_length=600)
     pause: float = Field(0.3, ge=0, le=5)
+    speed: Optional[float] = Field(None, ge=.5, le=2)   # per-line pacing override (e.g. slower on suspense beats)
     claims: list[str] = []
     scene: Optional[dict[str, Any]] = None
 
@@ -60,6 +61,8 @@ class Voice(Strict):
     id: str = "am_michael"
     speed: float = Field(1.0, ge=.5, le=2)
     lang: str = "en-us"
+    sentence_pause: float = Field(.22, ge=0, le=2)      # breath between sentences inside a segment
+    fx: Literal["none", "warm", "suspense", "documentary"] = "none"  # post-processing character of the narration
 
 
 class Music(Strict):

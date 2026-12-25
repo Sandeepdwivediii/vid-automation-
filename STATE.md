@@ -7,7 +7,7 @@ Repo root = `blocky-shorts/` (local git, never pushed). Python venv: `.venv` (uv
 **Phase 3/4 — Production + Intelligence** (Phase 1: 6 prototypes PASS automated QA; owner visual approval PENDING — approval boundary, not blocking infra work; do not scale output until approved)
 
 ## Next executable task
-WAITING on owner approval of `SCRIPTS_FOR_APPROVAL.md` batch 1 → then build scenes + produce 6 videos (output/batch1/). Parallel: benchmark qwen2.5:7b, build Phase 4 Ollama ModelProvider. Phase 3 items: see "Phase 3 backlog".
+Batch 1 DELIVERED (6 videos, all QA pass) → `DELIVERY/batch1/` + TITLES_AND_DESCRIPTIONS.md. Batch 2 scripts in `SCRIPTS_FOR_APPROVAL.md` — WAITING on owner approval → then write `prototypes/batch2.py` (scenes) like batch1.py and produce into output/batch2/. Phase 3 items: see "Phase 3 backlog".
 
 ## Owner decisions (2026-12-25)
 - Prototypes approved as "clear and nice"; channel brands accepted. Owner reported "no sound": root cause = VS Code preview cannot decode AAC (audio verified present: AAC stereo −14 LUFS, whisper transcribes the MP4 audio). Fix: pipeline now also writes `<id>_play.mp4` (MP3 audio); sound-check copies in `SOUND_CHECK/`.
@@ -44,7 +44,17 @@ WAITING on owner approval of `SCRIPTS_FOR_APPROVAL.md` batch 1 → then build sc
 - [x] channel profiles `channels/*.json`
 - [x] tests/ (pytest): schema rejection, deterministic compile, migration, cache invalidation, restart recovery, duplicate prevention, legacy story.json compat
 
+## Batch log
+| batch | status | videos | notes |
+|---|---|---|---|
+| 1 | delivered 2026-12-25 | emu 69.3s, unemployment 50.6s, dyatlov 74.1s (over 70 target), noise-cancel 56.0s, float-town 49.9s, halifax 140.1s | scripts archived docs/scripts/batch1_approved.md; generator prototypes/batch1.py |
+| 2 | scripts awaiting approval | dancing plague, mortgage 7.21%, voynich, GPS, sneeze-freeze (blocky), tunguska (2 min) | facts verified via Wikipedia/FRED 2026-12-25 |
+
+Voice direction (owner request): sentence-level synthesis with situation-aware pauses, per-segment speed, channel voice FX (warm/suspense/documentary) — `studio/voice.py`, `studio/produce.py`.
+
 ## Phase 3 backlog (production quality)
+- [ ] blocky camera occlusion: desks block subject in classroom shots (camera should avoid occluders); held paper prop not visible
+- [ ] blocky `float` now supports `height` (engine change, backward compatible)
 - [ ] full 8–12 min documentary (chaptered, multi-script) — needs chapter assembly in produce
 - [ ] Roblox Blocky C–D: foot locking/gait, camera overlay-awareness (sign over face), cry pose face visibility; story bible persistence (`channels/roblox_bible.json`)
 - [ ] scene-level content hashes + scene-only rerender (currently frame cache is whole-video keyed)

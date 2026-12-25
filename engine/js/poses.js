@@ -23,7 +23,10 @@ export const BASES = {
   run: (t, ph) => { const s = Math.sin((t * 2.8 + ph) * Math.PI * 2); return { lL: 1.0 * s, lR: -1.0 * s, aL: [-1.1 * s, 0, .1], aR: [1.1 * s, 0, -.1], hipDY: .18 * Math.abs(Math.cos((t * 2.8 + ph) * Math.PI * 2)), up: [.25, .08 * s, 0] }; },
   sit: (t, ph, o = {}) => ({ ...BASES.idle(t, ph), lL: -Math.PI / 2, lR: -Math.PI / 2, hipY: (o.seat ?? 1.35) + .5, up: [-(o.recline || 0) + .02 * Math.sin(t * 2.1 + ph), 0, 0] }),
   lie: (t, ph, o = {}) => ({ body: [-Math.PI / 2, 0, 0], bodyY: (o.bed ?? 0) + .5, hipY: 0, up: [0, 0, 0], aL: [0, 0, .15], aR: [0, 0, -.15], neck: [.05 * Math.sin(t * .7 + ph), 0, 0], hipDY: 0 }),
-  float: (t, ph) => ({ ...BASES.idle(t, ph), hipDY: .3 + .2 * Math.sin(t * 2 + ph) }),
+  // float: legacy behaviour (small bob) unless o.height is given -> eased rise from o.t0 to that height, legs dangling
+  float: (t, ph, o = {}) => { if (o.height == null) return { ...BASES.idle(t, ph), hipDY: .3 + .2 * Math.sin(t * 2 + ph) };
+    const k = Math.min(1, Math.max(0, (t - (o.t0 || 0)) / .9)), e = 1 - Math.pow(1 - k, 3);
+    return { ...BASES.idle(t, ph), hipDY: o.height * e + .15 * Math.sin(t * 2.2 + ph) * e, lL: .25 + .1 * Math.sin(t * 1.7 + ph), lR: -.1 + .1 * Math.sin(t * 1.9 + ph + 1) }; },
 };
 // helpers
 const pulse = (u, a = .15, b = .85) => Math.min(inv(0, a, u), 1 - inv(b, 1, u));

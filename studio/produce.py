@@ -108,6 +108,16 @@ def produce(proj: Path, profile: str = "final", skip_render: bool = False, on_st
     if mood:
         mp = S("music", music.write, proj / "audio" / "music.wav", info["duration"] + .5, mood, script.get("music", {}).get("seed", 1))
         margs = ["--music", str(mp), "--music-db", str(script.get("music", {}).get("db", -22))]
+    FX = {"warm": "bass=g=2.5:f=140,treble=g=-1:f=7000",
+          "suspense": "bass=g=3:f=120,treble=g=-1.5:f=6500,aecho=0.8:0.6:70|140:0.18|0.10",
+          "documentary": "bass=g=2:f=130,aecho=0.8:0.55:45|90:0.12|0.06"}
+    fx = script.get("voice", {}).get("fx", "none")
+    if fx in FX:
+        from .env import tool
+        vofx = proj / "build" / "vo_fx.wav"
+        r = run([tool("ffmpeg") or "ffmpeg", "-v", "error", "-y", "-i", str(proj / "audio" / "vo.wav"), "-af", FX[fx], str(vofx)], timeout=300)
+        if r.returncode: raise RuntimeError("voice fx failed: " + r.stderr[-400:])
+        margs += ["--vo", str(vofx)]
     S("mix", py, "mix", proj, *margs)
     title = script["id"]; mp4 = proj / "out" / f"{title}.mp4"
     S("encode", py, "encode", proj, "--out", mp4)
