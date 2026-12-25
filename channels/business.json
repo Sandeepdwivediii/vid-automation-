@@ -2,8 +2,14 @@
  "name": "Money, Mapped",
  "engine": "motion",
  "voice": {
-  "id": "af_heart",
-  "speed": 1.0
+  "id": "am_michael",
+  "speed": 1.0,
+  "provider": "chatterbox",
+  "ref": "assets/voices/explainer_male_ref.wav",
+  "default_mood": "calm",
+  "fx": "none",
+  "fallback_id": "am_michael",
+  "sentence_pause": 0.25
  },
  "brand": "MONEY, MAPPED",
  "theme": {

@@ -2,8 +2,14 @@
  "name": "History, Animated",
  "engine": "motion",
  "voice": {
-  "id": "bm_george",
-  "speed": 1.0
+  "id": "am_michael",
+  "speed": 1.0,
+  "provider": "chatterbox",
+  "ref": "assets/voices/narrator_male_ref.wav",
+  "default_mood": "suspense",
+  "fx": "warm",
+  "fallback_id": "am_michael",
+  "sentence_pause": 0.25
  },
  "brand": "HISTORY, ANIMATED",
  "theme": {

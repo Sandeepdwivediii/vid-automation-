@@ -2,8 +2,14 @@
  "name": "Yawn Town (blocky stories)",
  "engine": "blocky",
  "voice": {
-  "id": "am_puck",
-  "speed": 1.0
+  "id": "am_michael",
+  "speed": 1.0,
+  "provider": "chatterbox",
+  "ref": "assets/voices/playful_male_ref.wav",
+  "default_mood": "playful",
+  "fx": "none",
+  "fallback_id": "am_michael",
+  "sentence_pause": 0.25
  },
  "brand": "",
  "theme": {},

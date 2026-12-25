@@ -2,8 +2,14 @@
  "name": "How It Works",
  "engine": "motion",
  "voice": {
-  "id": "am_adam",
-  "speed": 1.0
+  "id": "am_michael",
+  "speed": 1.0,
+  "provider": "chatterbox",
+  "ref": "assets/voices/explainer_male_ref.wav",
+  "default_mood": "neutral",
+  "fx": "none",
+  "fallback_id": "am_michael",
+  "sentence_pause": 0.25
  },
  "brand": "HOW IT WORKS",
  "theme": {

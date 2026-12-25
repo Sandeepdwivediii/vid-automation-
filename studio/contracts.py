@@ -53,6 +53,7 @@ class Segment(Strict):
     text: str = Field(min_length=1, max_length=600)
     pause: float = Field(0.3, ge=0, le=5)
     speed: Optional[float] = Field(None, ge=.5, le=2)   # per-line pacing override (e.g. slower on suspense beats)
+    mood: Optional[Literal["neutral", "calm", "suspense", "excited", "sad", "playful"]] = None  # delivery for this line (chatterbox)
     claims: list[str] = []
     scene: Optional[dict[str, Any]] = None
 
@@ -63,6 +64,10 @@ class Voice(Strict):
     lang: str = "en-us"
     sentence_pause: float = Field(.22, ge=0, le=2)      # breath between sentences inside a segment
     fx: Literal["none", "warm", "suspense", "documentary"] = "none"  # post-processing character of the narration
+    provider: Literal["kokoro", "chatterbox"] = "kokoro"   # chatterbox = expressive, situation-aware (slower, CPU ~8-12x realtime)
+    ref: Optional[str] = None                               # chatterbox voice reference wav (repo-relative)
+    default_mood: Literal["neutral", "calm", "suspense", "excited", "sad", "playful"] = "neutral"
+    fallback_id: str = "am_michael"                         # kokoro voice used if a chatterbox sentence fails verification
 
 
 class Music(Strict):
@@ -114,6 +119,7 @@ class Script(Strict):
                     if L.get("type") not in known: raise ValueError(f"segment {s.id} layer {i}: unsupported layer type {L.get('type')!r}; supported: {sorted(known)}")
         else:
             if "shots" not in self.story: raise ValueError("blocky script: story.shots required (legacy story.json shape)")
+        if self.voice.provider == "chatterbox" and not self.voice.ref: raise ValueError("voice.provider chatterbox requires voice.ref (e.g. assets/voices/narrator_male_ref.wav)")
         lo, hi = self.duration_range
         if lo > hi: raise ValueError("duration_range min > max")
         return self

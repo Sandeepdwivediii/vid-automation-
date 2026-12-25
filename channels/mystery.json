@@ -3,7 +3,13 @@
  "engine": "motion",
  "voice": {
   "id": "am_michael",
-  "speed": 0.95
+  "speed": 1.0,
+  "provider": "chatterbox",
+  "ref": "assets/voices/narrator_male_ref.wav",
+  "default_mood": "suspense",
+  "fx": "suspense",
+  "fallback_id": "am_michael",
+  "sentence_pause": 0.25
  },
  "brand": "THE UNEXPLAINED FILE",
  "theme": {

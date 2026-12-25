@@ -26,6 +26,13 @@ python -m studio --json init   # creates state/studio.db, loads channels/*.json
 python -m pytest tests -q      # 27+ tests; integration tests need Chrome + ffmpeg
 ```
 
+### Expressive voice (Chatterbox, MIT) — separate env because it needs torch
+```bash
+uv venv .venv-tts --python 3.11
+uv pip install --python .venv-tts/Scripts/python.exe chatterbox-tts soundfile "setuptools<81"   # ~1.9 GB; model weights download on first run
+```
+Output carries Chatterbox's built-in Perth watermark (marks audio as AI-generated); do not remove it. If `.venv-tts` is missing, narration falls back to Kokoro automatically.
+
 ## 3. Daily use
 ```bash
 python -m studio plan --date 2026-12-27      # enqueue 5 shorts (+ documentary on Sundays); idempotent

@@ -12,3 +12,4 @@ __pycache__/
 *.log
 SOUND_CHECK/
 DELIVERY/
+.venv-tts/
