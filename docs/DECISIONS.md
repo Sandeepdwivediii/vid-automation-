@@ -1,0 +1,19 @@
+# Blocky Engine V2 — Architectural Decisions
+
+| ID | Date | Decision | Status | Rationale |
+|---|---|---|---|---|
+| D-001 | 2026-12-25 | Preserve Three.js renderer and legacy `story.json` semantics verbatim | Accepted | Avoids breaking existing projects (`clap-town`), zero rewrite risk, matches master prompt constraints. |
+| D-002 | 2026-12-25 | Initialize local Git repo inside `blocky-shorts/` with commit `306edc5` as immutable baseline | Accepted | Provides reversible checkpoints without modifying parent workspace. |
+| D-003 | 2026-12-25 | Keep zero-npm-dependency `render.mjs` (raw CDP over Node 22+ built-in WebSocket) | Accepted | Node v26.13.0 is installed; avoids supply-chain/network install issues. Fix Windows `fileURLToPath` path resolution. |
+| D-004 | 2026-12-25 | Add content-addressed cache manifest (`build/cache_manifest.json`) for rendered frames | Accepted | Prevents stale frames after `story.json`, `timing.json`, engine, resolution, or FPS changes while keeping resumable rendering. |
+| D-005 | 2026-12-25 | Build deterministic Python compiler (`scripts/compiler.py`) + versioned schemas (`schemas/*.schema.json`) + authoritative `registry/assets.json` | Accepted | Standard library only; validates intent before compile and compiles compact intent deterministically to legacy `story.json`. |
+| D-006 | 2026-12-25 | Keep core engine strictly local-first (no paid APIs) | Accepted | `elevenlabs.py` remains optional. Audio alignment defaults to local energy/SRT/imported alignment JSON. |
+| D-007 | 2026-12-25 | Defer complex rigid-body physics, massive procedural worlds, and neural phoneme-perfect lip sync | Deferred | Master prompt prioritizes compiler, motion, camera, expressions, reliability, and QA. |
+| D-008 | 2026-12-25 | Explicit UTF-8 file I/O across Python scripts | Accepted | Prevents cp1252 encoding failures on Windows with Hindi/Hinglish/Unicode narration or em-dashes. |
+| D-009 | 2026-12-25 | FFmpeg 9.1 (gyan.dev full build) installed via `winget install Gyan.FFmpeg`; invoked as external binary via argument arrays; path auto-resolved by `studio doctor` | Accepted | Free OSS; GPL build used only as a subprocess, not linked. Unblocks mix/encode. |
+| D-010 | 2026-12-25 | Default render profile: GPU (`--gpu`, ANGLE) 1080×1920, 2 workers; preview 720p 1 worker; SwiftShader fallback when GPU unavailable | Accepted | Measured 5× faster than SwiftShader; >2 workers contends on iGPU (BASELINE_REPORT). Determinism is per-backend, so backend is part of the cache key. |
+| D-011 | 2026-12-25 | Local TTS: Kokoro-82M v1.0 ONNX fp16 via `kokoro-onnx` (MIT code, Apache-2.0 weights), espeak-ng phonemizer via espeakng-loader (GPL-3.0 data/lib, used unmodified) | Accepted | RTF ≈0.45 on CPU; ASR round-trip intelligible. No paid API. Voice output is synthetic → disclose as AI voice on platforms. |
+| D-012 | 2026-12-25 | Word alignment + narration-integrity QA: faster-whisper `base.en` int8 (MIT; weights MIT) | Accepted | Gives word timestamps for scene timing and WER check of narration vs script. |
+| D-013 | 2026-12-25 | Non-Roblox niches use a new browser Canvas2D "motion" engine driven by the same CDP frame pipeline, not Manim/Blender | Accepted | Reuses verified render/encode/cache path, zero new heavy deps, deterministic; Manim/Blender stay optional adapters. |
+| D-014 | 2026-12-25 | Studio code lives in `studio/` Python package at repo root; `engine/` stays untouched and is wrapped by `engines/blocky` adapter | Accepted | Preserves legacy paths (spec §02). |
+| D-015 | 2026-12-25 | Runtime local LLM deferred to Phase 4 (candidate: Ollama + small instruct model, benchmark first). Until then ModelProvider = deterministic FakeProvider; prototype scripts authored by the development agent are labelled `authored_by: dev-agent` | Accepted | Avoids multi-GB install before measured need; keeps provenance honest. |

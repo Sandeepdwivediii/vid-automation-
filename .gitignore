@@ -1,0 +1,12 @@
+.venv/
+models/
+work/
+output/
+state/*.db
+state/*.db-*
+state/backups/
+artifacts/
+__pycache__/
+*.pyc
+.env
+*.log
