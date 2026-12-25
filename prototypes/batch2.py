@@ -10,9 +10,11 @@ C = lambda cid, text, typ="fact": {"id": cid, "text": text, "type": typ, "source
 SHORT = {"width": 1080, "height": 1920, "fps": 30}
 LS = {"width": 1920, "height": 1080, "fps": 30}
 
+# Batch 2 was delivered with the original single narrator: pinned here so re-runs never re-voice it
+# (channel files now carry "profile": "auto" for new batches; batch 3+ should use the channel block).
+LEGACY_VOICE = {"id": "am_michael", "speed": 1.0, "provider": "chatterbox", "ref": "assets/voices/narrator_young_male_ref.wav", "fx": "studio", "fallback_id": "am_michael", "sentence_pause": 0.22}
 def voice(channel, mood, **kw):
-    v = copy.deepcopy(json.loads((ROOT / "channels" / f"{channel}.json").read_text(encoding="utf-8"))["voice"])
-    v["default_mood"] = mood; v.update(kw); return v
+    v = copy.deepcopy(LEGACY_VOICE); v["default_mood"] = mood; v.update(kw); return v
 
 def seg(i, text, scene=None, claims=(), pause=.3, **kw):
     d = {"id": f"n{i}", "text": text, "pause": pause, "claims": list(claims), **kw}
@@ -245,7 +247,7 @@ lie = {"id": "b2-roblox-lying-town", "channel": "roblox", "engine": "blocky", "a
     "cast": {"max": {"spot": "center", "expr": "grin", "do": [{"do": "talk", "at": 0, "dur": 1.0}, GROW("He grew an *inch.*", .82)]}, "mom": {"spot": "tv", "face": "max", "expr": "surprised"}},
     "props": [{"type": "table", "at": [0, 0, 1.2]}], "camera": {"on": "max", "shot": "full", "move": "push"}, "fx": [{"sparkle": "max", "at": "He grew an *inch.*"}]},
    {"set": "classroom", "setOpts": {"board": "HOMEWORK\nDUE TODAY"}, "mood": "day", "lines": ["\"I already did my *homework.*\"", "Another *inch.*"],
-    "cast": {"max": {"at": [0, 0, 2], "scale": .82, "expr": "grin", "do": [{"do": "talk", "at": 0, "dur": 1.2}, GROW("Another *inch.*", .92)]}, "teacher": {"preset": "teacher", "spot": "teacher", "expr": "sus"}},
+    "cast": {"max": {"at": [0, 0, 2], "scale": .82, "expr": "grin", "do": [{"do": "talk", "at": 0, "dur": 1.2}, GROW("Another *inch.*", .92)]}, "teacher": {"at": [2.3, 0, 2.8], "face": "max", "expr": "sus"}},
     "camera": {"on": ["max", "teacher"], "shot": "full", "move": "push"}, "fx": [{"icon": "sweat", "on": "max", "at": "Another *inch.*", "dur": .8}]},
    {"set": "living_room", "mood": "sunset", "lines": ["\"Grandma, this sweater is *perfect.*\"", "*Three* inches."],
     "cast": {"maxs": {"spot": "center", "scale": .92, "expr": "cringe", "do": [{"do": "talk", "at": 0, "dur": 1.6}, GROW("*Three* inches.", 1.18, .6)]}, "grandma": {"spot": "sofa", "expr": "love"}},
@@ -261,14 +263,14 @@ lie = {"id": "b2-roblox-lying-town", "channel": "roblox", "engine": "blocky", "a
    {"set": "street", "mood": "day", "in": "whip", "lines": ["Soon, the whole town was *lying.*", "Doors got taller.", "Buses got taller.", "The bridge had to be *raised.*"],
     "cast": {"a1": {"spot": "sidewalk", "do": [{"do": "talk", "at": 0, "dur": 1.2}, GROW("Soon, the whole town was *lying.*", 1.4, .5)]}, "a2": {"at": [2.2, 0, 3], "do": [GROW("Doors got taller.", 1.5, .5)]},
              "a3": {"at": [-2.2, 0, 3], "do": [GROW("Buses got taller.", 1.6, .5)]}},
-    "props": [{"type": "car", "at": [0, 0, -1], "yaw": 0, "scale": 1.6}], "camera": {"on": "a1", "shot": "wide", "angle": "low", "move": "track-right"},
+    "props": [{"type": "car", "at": [0, 0, -1], "yaw": 0, "scale": 1.6}], "camera": {"on": ["a1", "a2", "a3"], "shot": "wide", "angle": "low", "move": "push"},
     "fx": [{"say": "Love your haircut!", "on": "a1", "at": 0, "dur": 1.2}, {"punch": .12, "at": "The bridge had to be *raised.*"}]},
    {"set": "plaza", "setOpts": {"stage": True}, "mood": "day", "lines": ["So the mayor made a new law:", "*No.*", "*More.*", "*Lying.*"],
     "cast": {"mayor": {"spot": "podium", "expr": "angry", "do": [{"do": "slam", "at": "*No.*", "times": 3, "dur": 1.6}]}}, "crowd": {"n": 14, "rows": 2},
     "camera": {"raw": {"from": {"pos": [0, 8, 27], "look": [0, 3.6, 8], "fov": 30}, "to": {"pos": [0, 7.6, 25], "look": [0, 3.8, 8], "fov": 26}}}, "fx": [{"sign": {"text": "NO\nLYING", "icon": "cross", "slash": True}, "at": "*No.*", "until": "end"}, {"shake": .1, "at": "*Lying.*"}]},
    {"set": "plaza", "mood": "day", "lines": ["Everyone told the *truth.*", "For one whole week.", "It was *awful.*"],
     "cast": {"grandma": {"at": [-1.2, 0, 7], "expr": "sad"}, "maxs": {"at": [1.2, 0, 7], "scale": 1.18, "expr": "strain", "do": [{"do": "tremble", "at": "It was *awful.*", "dur": 1.5}]}},
-    "camera": {"on": ["maxs", "grandma"], "shot": "full", "move": "track-right"},
+    "camera": {"on": ["maxs", "grandma"], "shot": "full", "move": "push"},
     "fx": [{"say": "This sweater is ugly.", "on": "maxs", "at": "Everyone told the *truth.*", "dur": 1.4}, {"icon": "clock", "pos": [.5, .22], "at": "For one whole week.", "dur": 1.0}, {"icon": "sweat", "on": "maxs", "at": "It was *awful.*", "dur": 1.0}]},
    {"set": "plaza", "setOpts": {"stage": True}, "mood": "sunset", "lines": ["Then the mayor stood up", "to give a speech,", "and said:", "\"Don't worry,", "this will be *short.*\""],
     "cast": {"mayor": {"spot": "podium", "hold": "paper", "expr": "smile", "do": [{"do": "talk", "at": "and said:", "dur": 2.4}, GROW("this will be *short.*", 1.6, .6), {"expr": "shock", "at": "this will be *short.*"}]}},
@@ -363,6 +365,8 @@ tg["voice"]["sentence_pause"] = .5
 for x in tg["segments"]: x["pause"] = max(x["pause"], 1.0)
 for x in tg["segments"]:
     if x["id"] in ("n4", "n12", "n13"): x["pause"] = 1.4
+
+SCRIPTS = [dp, mort, vy, gps, lie, tg]  # delivery order, consumed by scripts/run_batch.py
 
 if __name__ == "__main__":
     for s in (dp, mort, vy, gps, lie, tg):

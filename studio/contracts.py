@@ -66,12 +66,13 @@ class Voice(Strict):
     id: str = "am_michael"
     speed: float = Field(1.0, ge=.5, le=2)
     lang: str = "en-us"
-    sentence_pause: float = Field(.22, ge=0, le=2)      # breath between sentences inside a segment
+    sentence_pause: Optional[float] = Field(None, ge=0, le=2)  # breath between sentences inside a segment (None = profile value, else .22)
     fx: Literal["none", "studio", "warm", "suspense", "documentary"] = "none"  # studio = clean, clear, no bass boost (default)  # post-processing character of the narration
     provider: Literal["kokoro", "chatterbox"] = "kokoro"   # chatterbox = expressive, situation-aware (slower, CPU ~8-12x realtime)
     ref: Optional[str] = None                               # chatterbox voice reference wav (repo-relative)
     default_mood: Mood = "conversational"   # the GENRE of the video (horror/mystery/thriller/emotional/comedy/adventure/tragedy/conversational)
     fallback_id: str = "am_michael"                         # kokoro voice used if a chatterbox sentence fails verification
+    profile: Optional[str] = None                           # category narrator profile (channels/voice_profiles.json) or "auto"; None = legacy single narrator
 
 
 class Music(Strict):
@@ -85,7 +86,7 @@ class Script(Strict):
     schema_version: int = SCHEMA_VERSION
     id: str = Field(pattern=ID)
     channel: Literal[CHANNELS]  # type: ignore[valid-type]
-    format: Literal["short", "documentary"] = "short"
+    format: Literal["short", "documentary", "what_if"] = "short"
     engine: Literal["motion", "blocky"] = "motion"
     authored_by: str
     title: str
@@ -123,7 +124,7 @@ class Script(Strict):
                     if L.get("type") not in known: raise ValueError(f"segment {s.id} layer {i}: unsupported layer type {L.get('type')!r}; supported: {sorted(known)}")
         else:
             if "shots" not in self.story: raise ValueError("blocky script: story.shots required (legacy story.json shape)")
-        if self.voice.provider == "chatterbox" and not self.voice.ref: raise ValueError("voice.provider chatterbox requires voice.ref (e.g. assets/voices/narrator_male_ref.wav)")
+        if self.voice.provider == "chatterbox" and not (self.voice.ref or self.voice.profile): raise ValueError("voice.provider chatterbox requires voice.ref or voice.profile (\"auto\" = category narrator)")
         lo, hi = self.duration_range
         if lo > hi: raise ValueError("duration_range min > max")
         return self

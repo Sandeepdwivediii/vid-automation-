@@ -15,6 +15,11 @@ from .env import ROOT, ensure_path, run
 from .voice import narrate
 from . import music
 
+FX = {"studio": "highpass=f=75,lowpass=f=15000,equalizer=f=250:t=q:w=1.2:g=-1.5,equalizer=f=3200:t=q:w=1.4:g=1.5,deesser=i=0.25,acompressor=threshold=-20dB:ratio=2.5:attack=8:release=140:makeup=1.5",
+      "warm": "bass=g=2.5:f=140,treble=g=-1:f=7000",
+      "suspense": "bass=g=3:f=120,treble=g=-1.5:f=6500,aecho=0.8:0.6:70|140:0.18|0.10",
+      "documentary": "bass=g=2:f=130,aecho=0.8:0.55:45|90:0.12|0.06"}  # narration post-FX chains (ffmpeg -af)
+
 PROFILES = {"final": {"gpu": True, "workers": 2}, "draft": {"gpu": True, "workers": 1}}
 
 
@@ -76,7 +81,9 @@ def produce(proj: Path, profile: str = "final", skip_render: bool = False, on_st
     (proj / "out").mkdir(exist_ok=True)
     gate = S("editorial_gate", qa.check_script, script)
     if not gate["pass"]: raise SystemExit(f"editorial gate failed: {gate['fatal']}")
-    seg_t = S("narration", narrate, script["segments"], script.get("voice", {}), proj)
+    from .voice import resolve_voice
+    vcfg = resolve_voice(script.get("voice", {}), script.get("channel"), script.get("format"))  # category narrator profile (voice.profile="auto")
+    seg_t = S("narration", narrate, script["segments"], vcfg, proj)
     al_path = proj / "build" / "align.json"; key = hashlib.sha256(json.dumps(seg_t["segments"]).encode()).hexdigest()
     cached = json.loads(al_path.read_text(encoding="utf-8")) if al_path.exists() else None
     al = cached if cached and cached.get("key") == key else S("alignment", align_segments, proj, seg_t)
@@ -108,10 +115,6 @@ def produce(proj: Path, profile: str = "final", skip_render: bool = False, on_st
     if mood:
         mp = S("music", music.write, proj / "audio" / "music.wav", info["duration"] + .5, mood, script.get("music", {}).get("seed", 1))
         margs = ["--music", str(mp), "--music-db", str(script.get("music", {}).get("db", -22))]
-    FX = {"studio": "highpass=f=75,lowpass=f=15000,equalizer=f=250:t=q:w=1.2:g=-1.5,equalizer=f=3200:t=q:w=1.4:g=1.5,deesser=i=0.25,acompressor=threshold=-20dB:ratio=2.5:attack=8:release=140:makeup=1.5",
-          "warm": "bass=g=2.5:f=140,treble=g=-1:f=7000",
-          "suspense": "bass=g=3:f=120,treble=g=-1.5:f=6500,aecho=0.8:0.6:70|140:0.18|0.10",
-          "documentary": "bass=g=2:f=130,aecho=0.8:0.55:45|90:0.12|0.06"}
     fx = script.get("voice", {}).get("fx", "none")
     if fx in FX:
         from .env import tool
@@ -126,7 +129,7 @@ def produce(proj: Path, profile: str = "final", skip_render: bool = False, on_st
     vqa = S("qa_video", qa.check_video, mp4, {"width": tw, "height": th, "fps": story.get("fps", 30), "duration": info["duration"], "audio": True, "narration": narr, "duration_range": script.get("duration_range", (0, 1e9)), "max_static": script.get("max_static", 4)})
     write_subs(proj, al["words"])
     meta = {"id": script["id"], "channel": script.get("channel"), "titles": script.get("metadata", {}).get("titles", []), "description": script.get("metadata", {}).get("description", ""),
-            "disclosure": "Narration voice is AI-generated (local Kokoro TTS). Visuals are original procedural animation." + (" Contains labelled reconstructions." if script.get("channel") in ("history", "mystery") else ""),
+            "disclosure": f"Narration voice is AI-generated (local {str(seg_t.get('provider', 'kokoro')).capitalize()} TTS). Visuals are original procedural animation." + (" Contains labelled reconstructions." if script.get("channel") in ("history", "mystery") else ""),
             "sources": script.get("sources", []), "claims": script.get("claims", []), "audience": script.get("audience", "general")}
     write_json(proj / "out" / "metadata.json", meta)
     report = {"editorial": gate, "narration": nar, "video": vqa, "pass": gate["pass"] and nar["pass"] and vqa["pass"], "visual_review": "PENDING (human/multimodal)"}

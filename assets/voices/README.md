@@ -2,7 +2,8 @@
 
 | file | origin | use |
 |---|---|---|
-| `narrator_young_male_ref.wav` | Kokoro-82M (Apache-2.0) style blend 0.5 am_puck + 0.5 am_michael, median F0 ≈ 114 Hz | **Default narrator identity for every channel** (youthful 18–25 American male, medium-low, warm, conversational). See `docs/VOICE_DIRECTION.md`. |
+| `narrator_young_male_ref.wav` | Kokoro-82M (Apache-2.0) style blend 0.5 am_puck + 0.5 am_michael, median F0 ≈ 114 Hz | Original single narrator: batch 1/2 scripts, business, blocky comedy (youthful 18–25 American male, medium-low, warm, conversational). See `docs/VOICE_DIRECTION.md`. |
+| `profile_mystery_ref.wav` · `profile_engineering_ref.wav` · `profile_short_history_ref.wav` · `profile_long_history_ref.wav` · `profile_what_if_ref.wav` | Kokoro style blends listed in `channels/voice_profiles.json` (`blend`, `ref_text`); built by `scripts/make_voice_refs.py`, measured F0 96–128 Hz | category narrator profiles (`docs/VOICE_DIRECTION.md`) |
 | `narrator_male_ref.wav` | Kokoro am_onyx | legacy (batch 1 era) |
 | `explainer_male_ref.wav` | Kokoro am_michael | legacy |
 | `playful_male_ref.wav` | Kokoro am_puck | legacy |

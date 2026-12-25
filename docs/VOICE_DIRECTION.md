@@ -1,37 +1,40 @@
-# Voice direction (owner-approved, 2026-12-25), canonical for all audio
+# Voice direction (owner briefs 2026-12-25), canonical for all audio
 
-## Narrator identity (same on every channel)
-Youthful male narrator, about 18–25, natural American English, medium-low pitch, warm texture, subtle breathiness, expressive and conversational. It should sound like a real person telling the audience something that happened, not an announcer or an AI reading a script. Each performance is unique to its story, but the narrator stays recognizable across all videos.
+## Category narrator profiles (`channels/voice_profiles.json`)
+Selected automatically from the script's channel and format when `voice.profile` is `"auto"` (the default in the history, mystery and engineering channel files). Scripts without a profile (batch 1/2, business, blocky comedy) keep the original single young narrator (`assets/voices/narrator_young_male_ref.wav`).
 
-## Adapt to the story
-| genre / situation | delivery |
+| profile | used for | narrator | tone | pace (wpm) | pauses |
+|---|---|---|---|---|---|
+| `mystery` | mystery channel | youthful 20–28, medium-low, slightly grainy, subtle breath | intimate, curious, unsettling; a secret being told | 145–165 | suspenseful (sentence .30 s, +.35 before reveals) |
+| `engineering` | engineering channel | confident 22–30, medium, crisp | curious, authoritative, enthusiastic friend-explainer | 165–185 | minimal (.16 s) |
+| `short_history` | history shorts | warm, moderately deep 25–35, slightly cinematic | intriguing, immersive, expressive, not over-dramatic | 155–175 | strategic (.24 s, +.25 before reveals) |
+| `long_history` | history `format: documentary` | mature 30–45, rich, warm, medium-low, controlled resonance | authoritative, thoughtful documentary | 130–155 | natural, longer (.38 s; ≥ .6 s between segments) |
+| `what_if` | any channel with `format: what_if` | youthful 20–28, medium, smooth and crisp | curious, energetic, increasingly suspenseful | 165–185 | brief (.18 s) |
+
+Business and the blocky comedy channel were not in the brief: they stay on the original narrator until the owner assigns a profile.
+
+### Mapping the owner's TTS table to Chatterbox (local, MIT)
+| owner setting | Chatterbox implementation |
 |---|---|
-| horror | eerie, unsettling, slightly breathy; controlled fear, gradual tension |
-| mystery | curious, intriguing, investigative, increasingly suspenseful |
-| thriller | urgent, intense, energetic; slightly faster at high stakes |
-| emotional | warm, vulnerable, sincere, expressive |
-| comedy | playful, lively, spontaneous, natural comic timing |
-| adventure | excited, confident, energetic, full of anticipation |
-| tragedy | soft, reflective, slightly slower, emotionally restrained |
+| Stability | `temperature = 1 − 0.5 × stability` (mystery .83, engineering .75, short history .78, long history .70, what if .80) |
+| Style exaggeration | `exaggeration = .35 + .8 × style` (.63 / .51 / .59 / .47 / .59) |
+| Speed | starting rubberband tempo, then one global correction into the wpm window (scale .78–1.15, absolute tempo ≥ .8). Chatterbox clones speak faster than their references, so the table's speeds were lowered after measuring (mystery .95, short history .98, what if 1.0); the wpm window is the binding spec. |
+| Pitch | reference voice choice + formant-preserving shift. Measured on the samples: long history 100 Hz < short history 116 ≈ mystery 117 < what if 129 ≈ engineering 131 |
+| Energy | cfg weight (higher = more drive) and the intensity arc |
+| Similarity | no Chatterbox equivalent (zero-shot cloning always uses the full reference) |
 
-- Open with a strong, attention-grabbing delivery in the first 2–3 s.
-- Keep a natural storytelling rhythm, build intensity gradually and emphasize important words.
-- Use strategic micro-pauses before major discoveries, shocking revelations and plot twists.
-- Speed up in urgent moments, slow down for emotional revelations, and lower the voice for disturbing secrets.
-- Deliver the climax and final twist with maximum impact, but without exaggeration.
-- Avoid: robotic or monotone delivery, over-dramatization, unnatural breathing, exaggerated bass, overly long pauses.
-- Keep: clear pronunciation, smooth transitions, natural variation, clean studio-quality audio, and narration that fits the video's duration.
+## Adaptive direction (`studio/voice.py`)
+1. **Story arc:** every profile has a 9-point intensity curve (hook → development → climax → ending), interpolated by sentence position. Intensity moves exaggeration, tempo and pitch within the profile's bounds.
+2. **Scene mood (`direct()`):** first line = `hook`; the line after a "..." beat and the final line = `reveal` (`comedy` punchline in comedies); dark content = `horror` (mystery/thriller genres) or `tragedy`; "!" urgent; "?" curious. An explicit segment `"mood"` always wins.
+3. **Content cues:** dark content lowers pitch further in mystery; numbers and comparisons get extra clarity (slightly more emphasis, slightly slower) in engineering, history and what if.
+4. **Coherent sections:** consecutive sentences of a segment with the same mood are generated together (≤ 220 chars, ≤ 3 sentences) so intonation flows naturally; a failing section is regenerated sentence by sentence (only that section).
+5. **Limits:** exaggeration ≤ .8, tempo .85–1.2, pitch −1.6…+.6 semitones, so it never over-acts or sounds processed. No bass boost, no echo (`fx: studio`), loudness −14 LUFS.
 
-## How the system implements it
-| requirement | implementation |
-|---|---|
-| Identity | `assets/voices/narrator_young_male_ref.wav`: a synthetic young male voice (Kokoro blend, median F0 ≈ 114 Hz). Chatterbox (MIT) clones it for every channel. |
-| Genre | Script `voice.default_mood` (channel defaults: history/mystery = mystery, business/engineering = conversational, roblox = comedy). Set it per script when the story calls for another genre (e.g. horror, thriller, emotional, adventure, tragedy). |
-| Per-line delivery | `studio/voice.py` `direct()`: the first line is `hook`; the line after a "..." beat and the final line are `reveal` (`comedy` punchline in comedies); dark content (death, vanished, ...) is `horror` in horror/mystery/thriller and `tragedy` otherwise; "!" is urgent; "?" is curious; everything else follows the genre. An explicit segment `mood` always wins. |
-| Intensity, pace, pitch | `MOODS`: Chatterbox exaggeration (capped at 0.78, no over-acting) and cfg (pacing), plus subtle rubberband tempo (0.94–1.07) and pitch (−0.6…+0.3 semitones, formants preserved). Thriller is faster; tragedy and reveals are slower and lower. |
-| Micro-pauses | `sentence_gap`: +0.38 s after "...", +0.2 s before a reveal, +0.25 s after one/two-word lines. Capped at base + 0.6 s. |
-| Clean studio audio | `fx: "studio"`: high-pass 75 Hz, slight low-mid cut, presence +1.5 dB at 3.2 kHz, de-esser, gentle 2.5:1 compression, no bass boost and no echo. The mix is then loudness-normalized to −14 LUFS. |
-| Fits the duration | Narration is authoritative and visuals are timed to its words. Shorts are tuned to 50–70 s with pauses and moods, never by changing approved words. |
-| Quality gate | Each sentence is ASR-verified. A failure triggers a retry with a new seed, then a Kokoro fallback, both reported in `build/segments.json`. |
+## Validation before rendering (only defective audio is regenerated)
+- Every section/sentence is ASR-checked with the script's proper nouns as vocabulary (names like "Prescott Currier" are no longer misread). A failing item gets two fresh takes; short lines (≤ 4 words) keep their best take at WER ≤ .5 and are flagged; Kokoro is the last resort and is always listed as `LISTEN:` in `output/batchN/SUMMARY.md`.
+- Early QA (`studio/early_qa.py`): narration WER, clipping, unscripted silences inside speech, pace vs profile window, duration window (auto-tuned with pauses), caption sync (alignment).
+- Pronunciation overrides: `channels/pronunciation.json` (`"Word": "respelling"`), applied to the TTS input only; captions keep the real spelling. Add an entry only after hearing a mispronunciation.
+- Verified audio is cached (`.ok` markers); reruns make no TTS calls for unchanged text.
 
-Script writers should place "..." before reveals and keep twist lines short. Those cues drive the director.
+## Narrator identity rules
+All reference voices are synthetic Kokoro style blends (no real person's likeness), rebuilt with `scripts/make_voice_refs.py`. Listening samples per profile: `scripts/voice_samples.py` → `DELIVERY/voice_profiles/`. The owner approves how each profile sounds; measurements only check that the brief's relative pitch, brightness and pace are met.

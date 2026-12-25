@@ -1,0 +1,207 @@
+{
+ "_doc": "Category narrator profiles (owner brief 2026-12-25, docs/VOICE_DIRECTION.md). Chatterbox mapping of the owner's ElevenLabs-style table: stability -> temperature (1 - 0.5*stability), style exaggeration -> exaggeration (.35 + .8*style), speed -> starting rubberband tempo (then auto-corrected into wpm), pitch -> reference voice choice + small formant-preserving shift. Similarity has no Chatterbox equivalent (zero-shot cloning always uses the full reference). arc = 9 intensity points across the story (hook ... development ... climax ... ending), interpolated per sentence. Refs are synthetic Kokoro blends built by scripts/make_voice_refs.py.",
+ "auto": {
+  "history": "short_history",
+  "history/documentary": "long_history",
+  "mystery": "mystery",
+  "engineering": "engineering",
+  "*/what_if": "what_if"
+ },
+ "profiles": {
+  "mystery": {
+   "label": "Mystery & suspense: youthful 20-28, medium-low, slightly grainy, subtle breath; intimate, curious, unsettling",
+   "ref": "assets/voices/profile_mystery_ref.wav",
+   "blend": {
+    "am_puck": 0.45,
+    "am_michael": 0.3,
+    "am_echo": 0.25
+   },
+   "ref_text": "Okay. So I need to tell you about something that happened, and I need you to really listen. It started small. A sound in the hallway, at night. Just once. Then the next night... it came back. Closer.",
+   "kokoro_fallback": "am_michael",
+   "wpm": [
+    145,
+    165
+   ],
+   "temperature": 0.83,
+   "exaggeration": 0.63,
+   "ex_arc": 0.16,
+   "cfg": 0.42,
+   "tempo": 0.95,
+   "tempo_arc": 0.05,
+   "pitch": -0.8,
+   "pitch_arc": 0.4,
+   "dark_pitch": -0.4,
+   "sentence_pause": 0.3,
+   "reveal_gap": 0.35,
+   "pause_floor": 0.35,
+   "sections": true,
+   "arc": [
+    0.45,
+    0.35,
+    0.42,
+    0.52,
+    0.48,
+    0.62,
+    0.57,
+    0.82,
+    0.45
+   ]
+  },
+  "engineering": {
+   "label": "Engineering & technology: confident 22-30, medium pitch, crisp; curious, authoritative, enthusiastic friend-explainer",
+   "ref": "assets/voices/profile_engineering_ref.wav",
+   "blend": {
+    "am_fenrir": 0.45,
+    "am_michael": 0.45,
+    "am_liam": 0.1
+   },
+   "ref_text": "Here's what blows my mind about this. The whole thing fits in your pocket, and it's doing math faster than you can blink. And the trick that makes it work? It's actually really simple, once you see it.",
+   "kokoro_fallback": "am_fenrir",
+   "wpm": [
+    165,
+    185
+   ],
+   "temperature": 0.75,
+   "exaggeration": 0.51,
+   "ex_arc": 0.14,
+   "cfg": 0.55,
+   "tempo": 1.08,
+   "tempo_arc": 0.04,
+   "pitch": 0.0,
+   "pitch_arc": 0.3,
+   "number_emphasis": true,
+   "sentence_pause": 0.16,
+   "reveal_gap": 0.2,
+   "pause_floor": 0.25,
+   "sections": true,
+   "arc": [
+    0.6,
+    0.42,
+    0.5,
+    0.55,
+    0.45,
+    0.62,
+    0.52,
+    0.7,
+    0.6
+   ]
+  },
+  "short_history": {
+   "label": "Short-form history: warm, moderately deep 25-35, slightly cinematic; intriguing, immersive, emotionally expressive",
+   "ref": "assets/voices/profile_short_history_ref.wav",
+   "blend": {
+    "am_michael": 0.5,
+    "am_echo": 0.3,
+    "am_onyx": 0.2
+   },
+   "ref_text": "In the spring of that year, nobody in the city expected what was coming. The harbour was busy, the markets were loud, and life went on. But in just a few hours, one decision would change everything.",
+   "kokoro_fallback": "am_michael",
+   "wpm": [
+    155,
+    175
+   ],
+   "temperature": 0.78,
+   "exaggeration": 0.59,
+   "ex_arc": 0.15,
+   "cfg": 0.5,
+   "tempo": 0.98,
+   "tempo_arc": 0.04,
+   "pitch": -1.0,
+   "pitch_arc": 0.4,
+   "number_emphasis": true,
+   "sentence_pause": 0.24,
+   "reveal_gap": 0.25,
+   "pause_floor": 0.3,
+   "sections": true,
+   "arc": [
+    0.55,
+    0.35,
+    0.38,
+    0.48,
+    0.58,
+    0.45,
+    0.65,
+    0.68,
+    0.42
+   ]
+  },
+  "long_history": {
+   "label": "Long-form history: mature 30-45, rich, warm, medium-low with controlled resonance; authoritative, thoughtful documentary",
+   "ref": "assets/voices/profile_long_history_ref.wav",
+   "blend": {
+    "am_onyx": 0.6,
+    "am_adam": 0.25,
+    "am_michael": 0.15
+   },
+   "ref_text": "By the end of that winter, the old empire had lost more than territory. It had lost its certainty. And the men who rebuilt it would spend the rest of their lives trying to understand how it had happened.",
+   "kokoro_fallback": "am_onyx",
+   "wpm": [
+    130,
+    155
+   ],
+   "temperature": 0.7,
+   "exaggeration": 0.47,
+   "ex_arc": 0.12,
+   "cfg": 0.45,
+   "tempo": 0.95,
+   "tempo_arc": 0.03,
+   "pitch": -0.3,
+   "pitch_arc": 0.3,
+   "number_emphasis": true,
+   "sentence_pause": 0.38,
+   "reveal_gap": 0.3,
+   "pause_floor": 0.6,
+   "sections": true,
+   "arc": [
+    0.5,
+    0.4,
+    0.5,
+    0.43,
+    0.62,
+    0.43,
+    0.55,
+    0.62,
+    0.43
+   ]
+  },
+  "what_if": {
+   "label": "What If: youthful expressive 20-28, medium pitch, smooth and crisp; curious, energetic, increasingly suspenseful",
+   "ref": "assets/voices/profile_what_if_ref.wav",
+   "blend": {
+    "am_liam": 0.35,
+    "am_michael": 0.4,
+    "am_puck": 0.25
+   },
+   "ref_text": "Okay, picture this. You wake up tomorrow, and something that has always been there is just... gone. At first, you barely notice. But give it a week, and the whole planet starts to feel it.",
+   "kokoro_fallback": "am_liam",
+   "wpm": [
+    165,
+    185
+   ],
+   "temperature": 0.8,
+   "exaggeration": 0.59,
+   "ex_arc": 0.16,
+   "cfg": 0.45,
+   "tempo": 1.0,
+   "tempo_arc": 0.05,
+   "pitch": 0.0,
+   "pitch_arc": 0.35,
+   "number_emphasis": true,
+   "sentence_pause": 0.18,
+   "reveal_gap": 0.25,
+   "pause_floor": 0.25,
+   "sections": true,
+   "arc": [
+    0.62,
+    0.38,
+    0.48,
+    0.5,
+    0.56,
+    0.54,
+    0.65,
+    0.7,
+    0.58
+   ]
+  }
+ }
+}

@@ -4,6 +4,7 @@
 //   node render.mjs check   <project>                      validate story, write build/info.json + build/events.json
 //   node render.mjs preview <project> [--every 0.5|--times 1,2.5] [--scale 0.5] [--cols 6] [--out name.jpg] [--frames]
 //                                                           -> build/preview/sheet.jpg (+ single frames with --frames)
+//   node render.mjs scan    <project> [--every 0.25]           -> build/scan.json (early QA: dark frames, blocky framing)
 //   node render.mjs frames  <project> [--fps 30] [--from N] [--to M] [--budget 280] [--workers 1] [--gpu]
 //                                                           -> build/frames/00000.jpg ... (resumable; skips existing)
 //
@@ -209,6 +210,14 @@ try {
     fs.writeFileSync(manifestPath, JSON.stringify({ key: cacheKey, fps: info.fps, frames: info.frames, rendered: renderedCount, width: outW, height: outH, updatedAt: new Date().toISOString() }, null, 1));
     const left = todo.length - done;
     console.log(stopped || left ? `PAUSED: ${left} frames left — run the same command again to continue.` : `DONE: all ${info.frames} frames in ${dir}`);
+  } else if (cmd === 'scan') {  // early QA sweep: luma every --every s (default .25) + blocky framing at 3 points per shot -> build/scan.json
+    const b = await openEngine(chrome, port, missing, qs({ scale: Number(opt.scale || .25), fps: Number(opt.fps || 30), q: .6 }));
+    const info = await b.evaluate('ENGINE.info()'); const every = Number(opt.every || .25); const times = []; for (let t = 0; t < info.duration; t += every) times.push(+t.toFixed(3));
+    const luma = await b.evaluate(`ENGINE.luma(${JSON.stringify(times)})`, 600000);
+    const ft = info.shots.flatMap(s => [s.start + (s.end - s.start) * .15, (s.start + s.end) / 2, s.end - (s.end - s.start) * .15].map(v => +v.toFixed(3)));
+    const framing = await b.evaluate(`ENGINE.framing ? ENGINE.framing(${JSON.stringify(ft)}) : null`, 120000);
+    fs.writeFileSync(path.join(BUILD, 'scan.json'), JSON.stringify({ duration: info.duration, every, luma, framing }));
+    b.close(); console.log(`scan: ${luma.length} luma samples, ${framing ? framing.length : 0} framing samples -> ${path.join(BUILD, 'scan.json')}`);
   } else if (cmd === 'eval') {
     const b = await openEngine(chrome, port, missing, qs({ scale: .25 })); console.log(JSON.stringify(await b.evaluate(String(opt.js)), null, 1)); b.close();
   } else { console.error('unknown command ' + cmd); process.exit(1); }

@@ -40,6 +40,8 @@
 - [ ] Owner visual review screen; Phase 4 research agents; Phase 5 CLI wiring + real data; Phases 6–7.
 
 ## Lessons found by testing
+- Generators that read channel files are not frozen: changing a channel voice block would re-voice an old batch on re-run. Batch 2 now pins its voice (`LEGACY_VOICE`); a test checks every batch-2 voice block is unchanged.
+- 2026-12-25 batch runner regression on batch 2: early QA framing caught 2 off-frame `track-right` shots in the delivered lying-town short; the runner summary exposed 2 Kokoro-fallback sentences in the delivered Voynich short ("Prescott Currier.", "An elaborate hoax?"), missed by the manual check. Cause: Whisper mishears rare names in very short lines. Fixed with a proper-noun ASR vocabulary hint + best-of-3 Chatterbox takes + short-line acceptance; both videos re-rendered.
 - Blocky crowds must sit under a shot's `extras.crowd`; a top-level shot `crowd` is silently ignored (batch 1's mayor shots had no crowd). Crowds stand between a front camera and the stage, so podium shots need a raised `raw` camera over their heads.
 - A blocky cast look is fixed per name for the whole video; shot-level `shirt` etc. are ignored. Use a second cast name for a costume change.
 - QA blackdetect flags `space`-sky scenes before their first element animates in. Use `deep` sky or show something from frame 0.

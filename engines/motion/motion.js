@@ -125,6 +125,9 @@ window.ENGINE = {
     shots: SCENES.map(s => ({ i: s.i, id: s.id, start: +s.start.toFixed(3), end: +s.end.toFixed(3), set: s.kind || (s.layers || [])[0]?.preset || 'motion', lines: [s.text || ''] })), lines: CHUNKS.map(c => ({ text: c.words.map(w => w.w).join(' '), start: c.start, end: c.end })), warnings }),
   capabilities: () => ({ layers: LAYER_NAMES, silhouettes: SIL_NAMES, parts: PART_NAMES, sky: Object.keys(SKY), transitions: ['fade', 'cut', 'wipe', 'zoom', 'flash'], countries: countryNames() }),
   events, frame, frameAt: (t) => frame(Math.round(t * FPS)),
+  // early QA: per-time dark-pixel fraction + mean luma on a small copy of the final composited frame (same rule as ffmpeg blackdetect pix_th=.08)
+  luma: (times, tw = 0) => { tw = tw || W; const th = Math.round(tw * H / W); const c = document.createElement('canvas'); c.width = tw; c.height = th; const g = c.getContext('2d', { willReadFrequently: true });
+    return times.map(tt => { render(Math.round(tt * FPS)); g.drawImage(out, 0, 0, tw, th); const d = g.getImageData(0, 0, tw, th).data; let dark = 0, sum = 0; for (let i = 0; i < d.length; i += 4) { const y = .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]; sum += y; if (y < 20.4) dark++; } const n = d.length / 4; return [tt, +(dark / n).toFixed(3), +(sum / n).toFixed(1)]; }); },
   sheet: (times, cols = 6, tw = 240) => {
     const th = Math.round(tw * H / W), rows = Math.ceil(times.length / cols); const c = document.createElement('canvas'); c.width = cols * tw; c.height = rows * th; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
     times.forEach((tt, k) => { render(Math.round(tt * FPS)); const x = (k % cols) * tw, y = Math.floor(k / cols) * th; g.drawImage(out, x, y, tw, th); g.fillStyle = 'rgba(0,0,0,.7)'; g.fillRect(x, y, 70, 22); g.fillStyle = '#ffdc1f'; g.font = 'bold 15px sans-serif'; g.fillText(tt.toFixed(2) + 's', x + 5, y + 16); });

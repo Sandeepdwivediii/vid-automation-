@@ -1,34 +1,52 @@
-# Batch production workflow (owner commands "start" / "approve")
+# Batch workflow (owner commands "start" / "approve")
 
-## "start"
-1. If `SCRIPTS_FOR_APPROVAL.md` holds an unapproved batch, show its titles and ask for approval. Otherwise write a new batch:
-   - **6 scripts:**
-     - four 50–70 s shorts: history, business, mystery, engineering (How It Works)
-     - one 50–70 s roblox short (an original blocky story)
-     - one ~2-minute history video (1920×1080)
+Spend model effort on research and writing; production is mechanical and runs without Claude.
+Use the strongest available model at high effort for "start". Any model, or none, can run "approve" (it is one command).
 
-     Aim for ~140–160 words per short and ~280–300 words for the long video.
-   - Topics must not repeat earlier batches (`docs/scripts/`).
-   - Verify every factual line against a fetched source (web-fetch Wikipedia or official pages; business uses a fresh FRED CSV with numbers computed in code). Use only verbatim-confirmed facts and cut anything that only appears in a summary.
-   - Write the batch to `SCRIPTS_FOR_APPROVAL.md` (same format as `docs/scripts/batch1_approved.md`: per script, a heading with channel, title and duration estimate, a source line, then the narration as quoted lines). Stop for approval.
+## "start": research and write 6 scripts
+If `SCRIPTS_FOR_APPROVAL.md` already holds an unapproved batch, list its titles and ask for approval instead.
 
-## "approve" (all or some, with edits)
-2. Build `prototypes/batchN.py` following `prototypes/batch1.py` (scenes, claims, sources, metadata title and description, voice block from `channels/<channel>.json`). For each script:
-   - Run `python -m studio produce output/batchN/<id> --preview-only`.
-   - Fix lint, WER and length problems (target 50–70 s). Tune pauses and moods; never change approved words.
-   - Check the contact sheet, then run a full `produce`.
-3. Check frames from each final MP4 (an ffmpeg tile strip): subject in frame, no caption collisions, no empty shots. Fix and re-render if needed.
-4. Deliver: copy `<id>.mp4` and `.srt` to `DELIVERY/batchN/`, with `TITLES_AND_DESCRIPTIONS.md` (title, alternatives, and a description with sources and an AI-voice disclosure).
-5. Flush:
-   - Move the approved scripts to `docs/scripts/batchN_approved.md`.
-   - Write the next batch into `SCRIPTS_FOR_APPROVAL.md`.
-   - Update the batch log in `docs/PROGRESS_LOG.md` and the status in `START.md`.
-   - Commit locally (never push).
+**Slate:** four 50–70 s shorts (history, business, mystery, engineering "How It Works"), one 50–70 s original blocky "In this town" story, one ~2-min history video (1920×1080). Shorts ~140–160 words; long ~320–340 words (see `docs/AUTHORING.md` on length).
+
+### 1. Discover topics (breadth first, then depth)
+- **Trend signals** from accessible public sources: web search (standard, then extended for recent or niche items) for what is trending or rising in YouTube Shorts / Reels / TikTok in each niche (history, money, mystery, science/engineering, animated comedy); public YouTube search and channel pages; news from the last 2–4 weeks; anniversaries in the coming 2–4 weeks; recurring evergreen hits. TikTok and Instagram trend pages are mostly behind login walls, so use reporting about them and do not scrape logged-in content.
+- **Underserved angle:** for each candidate, check whether the top results already tell the story the same way. Prefer a known-curiosity subject with a fresh angle, or an under-told story with a strong hook.
+- **Past performance:** when real analytics exports exist (`studio/analytics.py`; currently BLOCKED, none supplied), rank candidates by what retained and shared best. Otherwise note "no performance data".
+- **Avoid repeats:** check `docs/scripts/` (every past batch).
+- Make a shortlist of ~3 candidates per slot, then pick 1 per slot for curiosity, emotional impact, visual potential (what the engines can show, see AUTHORING), shareability and diversity across the six.
+
+### 2. Verify facts (non-negotiable)
+- Fetch the source pages (web-fetch Wikipedia plus official or primary pages; business uses a fresh FRED CSV saved to `work/data/` with numbers computed in code). Use only facts confirmed verbatim on a fetched page. Cut anything seen only in a summary or snippet.
+- Label reconstructions, hypotheses and claims as such. A factual problem you cannot resolve means the line is cut, or the script is rejected.
+
+### 3. Write for retention
+- **Hook in the first 1–3 s:** a concrete, surprising claim or image, not a preamble. Then progressive curiosity (each line opens a small question the next line answers), emotional variation, and a satisfying reveal or twist. End with a callback or a short final line.
+- Write for the voice: short sentences, "..." before reveals, numbers spoken naturally. Give each line a picture (what the shot shows).
+- Blocky: follow `references/story-formula.md`; original characters, no brands.
+
+### 4. Score each script, then revise until ≥ 85
+| criterion | points |
+|---|---|
+| Hook strength (first 1–3 s stop the scroll) | 20 |
+| Retention (curiosity chain, pacing, no dead lines) | 20 |
+| Factual accuracy and labelling (any unresolved error = reject, whatever the score) | 20 |
+| Storytelling and emotion (arc, variation, payoff/twist) | 15 |
+| Originality / fresh angle | 15 |
+| Shareability and visual potential | 10 |
+Revise anything below 85 and re-score. Record the score and one line of reasoning per script.
+
+### 5. Write the batch for approval
+Write `SCRIPTS_FOR_APPROVAL.md` in the format of `docs/scripts/batch2_approved.md`: per script, a heading (channel, title, duration estimate), a source line, the score line, then the narration as quoted lines. Stop for approval.
+
+## "approve" (all, or some with edits)
+1. Write `prototypes/batchN.py` from the approved scripts using `docs/AUTHORING.md` (copy `prototypes/batch2.py`; end with `SCRIPTS = [...]`). Never change approved words. Design scenes, camera and moods per story.
+2. Run (Claude is not needed while this runs; about 10–15 min per short, mostly TTS on CPU):
+   ```
+   .venv/Scripts/python.exe scripts/run_batch.py N
+   ```
+   It writes scripts → previews → auto-tunes length (pauses only) → early QA (black frames, narration WER, blocky framing, engine warnings) → full renders only for videos that passed → final QA → frame strips → `DELIVERY/batchN/` + `TITLES_AND_DESCRIPTIONS.md`. It resumes where it stopped; retry one video with `--only <id>`, force a stage with `--redo preview|render`, stop before rendering with `--stage preview`.
+3. Read `output/batchN/SUMMARY.md` (≤ 10 lines per video). Look only at the images it lists under `review:` (the blocky contact sheet, any flagged sheet, and every final strip). Fix flagged items in the generator and rerun the same command; only changed videos redo work.
+4. Flush: move the approved scripts to `docs/scripts/batchN_approved.md`, add the batch row to `docs/PROGRESS_LOG.md`, update `START.md` status, and commit locally (never push). Write the next batch only on the next "start".
 
 ## Voice (details: `docs/VOICE_DIRECTION.md`)
-- Every script's `voice` = the channel's `voice` block. It uses one narrator identity: `assets/voices/narrator_young_male_ref.wav`.
-- Set the genre in `voice.default_mood`: `horror`, `mystery`, `thriller`, `emotional`, `comedy`, `adventure`, `tragedy` or `conversational`.
-- `direct()` picks the delivery per line. Override a line with segment `"mood"` (the same names, plus `hook` and `reveal`).
-- Write for the voice: put "..." before reveals and keep twist lines short.
-- Chatterbox (`.venv-tts`) runs at roughly 8–12× realtime on CPU and caches per sentence. Each sentence is ASR-verified, then retried, then falls back to Kokoro (reported in `build/segments.json`).
-- To tune length, use `pause` / `sentence_pause` and moods. `speed` affects Kokoro only.
+Category narrator profiles are chosen automatically (mystery, engineering, short history, long history = `format: documentary`, what if = `format: what_if`); business and blocky comedy use the original narrator. Set the genre in `voice.default_mood`; `direct()` + the profile arc pick per-section delivery; segment `"mood"` overrides. Every sentence is ASR-verified, retried, then falls back to Kokoro (counted in SUMMARY.md).

@@ -66,14 +66,14 @@ def trim(x: np.ndarray, sr: int, thr_db: float = -45) -> np.ndarray:
     pad = int(.04 * sr); return x[max(0, idx[0] - pad): idx[-1] + pad]
 
 
-def sentence_gap(sentence: str, base: float, next_mood: str | None = None) -> float:
+def sentence_gap(sentence: str, base: float, next_mood: str | None = None, reveal: float = .2) -> float:
     """Breath after a sentence: trailing '...' = suspense beat, '?' = let it land, one/two-word line = dramatic,
     plus a micro-pause before a reveal / twist. Capped so pauses never drag (docs/VOICE_DIRECTION.md)."""
     t = sentence.strip(); g = base
     if t.endswith(("...", "…")): g += .38
     elif t.endswith("?"): g += .18
     elif len(t.split()) <= 2: g += .25
-    if next_mood == "reveal": g += .2
+    if next_mood == "reveal": g += reveal
     return min(g, base + .6)
 
 
@@ -130,15 +130,15 @@ def direct(segments: list[dict], genre: str) -> dict:
     return out
 
 
-def shape(src: Path, mood: str) -> Path:
-    """Apply the mood's tempo/pitch (rubberband, formants preserved). Cached next to the source."""
-    p = MOODS[mood]
-    if p["tempo"] == 1.0 and p["pitch"] == 0: return src
+def shape(src: Path, tempo: float, pitch: float) -> Path:
+    """Apply tempo/pitch (rubberband, formants preserved). Cached next to the source (legacy file names kept)."""
+    tempo, pitch = round(float(tempo), 3), round(float(pitch), 2)
+    if tempo == 1.0 and pitch == 0: return src
     from .env import run, tool
-    dst = src.with_name(f"{src.stem}_t{p['tempo']}_p{p['pitch']}.wav")
+    dst = src.with_name(f"{src.stem}_t{tempo:g}_p{pitch:g}.wav")
     if not dst.exists():
         r = run([tool("ffmpeg") or "ffmpeg", "-v", "error", "-y", "-i", str(src), "-af",
-                 f"rubberband=tempo={p['tempo']}:pitch={2 ** (p['pitch'] / 12):.5f}:formant=preserved:transients=smooth", str(dst)], timeout=120)
+                 f"rubberband=tempo={tempo}:pitch={2 ** (pitch / 12):.5f}:formant=preserved:transients=smooth", str(dst)], timeout=120)
         if r.returncode: return src  # shaping is cosmetic; never fail narration over it
     return dst
 
@@ -189,44 +189,183 @@ def synth_sentences(provider, text, voice, speed, lang, gap):
     return np.concatenate(parts), sr
 
 
+# ------------------------------------------------------------------ category narrator profiles (channels/voice_profiles.json)
+_CH = Path(__file__).resolve().parent.parent / "channels"
+NUMERIC = re.compile(r"\d|\b(percent|times|million|billion|thousand|hundred|kilomet\w*|faster|slower|bigger|smaller|than)\b", re.I)
+
+
+def load_profiles() -> dict:
+    return json.loads((_CH / "voice_profiles.json").read_text(encoding="utf-8"))
+
+
+def lexicon() -> dict:
+    p = _CH / "pronunciation.json"
+    return {k: v for k, v in json.loads(p.read_text(encoding="utf-8")).items() if not k.startswith("_")} if p.exists() else {}
+
+
+def auto_profile(channel: str | None, fmt: str | None = None) -> str | None:
+    m = load_profiles()["auto"]
+    if fmt == "what_if": return m.get("*/what_if")
+    return m.get(f"{channel}/{fmt}") or m.get(channel or "")
+
+
+def resolve_voice(voice_cfg: dict, channel: str | None = None, fmt: str | None = None) -> dict:
+    """Resolve voice.profile ('auto' -> category profile) and merge its reference, fallback and pause defaults.
+    Explicit script keys (e.g. a tuned sentence_pause) win. No profile key = legacy single-narrator behaviour."""
+    v = dict(voice_cfg); name = v.get("profile")
+    if not name: return v
+    if name == "auto": name = auto_profile(channel, fmt)
+    if not name: v.pop("profile", None); return v
+    p = load_profiles()["profiles"][name]
+    v.update(profile=name, ref=p["ref"], fallback_id=p["kokoro_fallback"]); v.setdefault("sentence_pause", p["sentence_pause"])
+    return v
+
+
+def arc_at(arc: list, pos: float) -> float:
+    x = max(0.0, min(1.0, pos)) * (len(arc) - 1); i = min(int(x), len(arc) - 2); f = x - i
+    return arc[i] * (1 - f) + arc[i + 1] * f
+
+
+def item_params(mood: str, intensity: float, prof: dict | None, text: str) -> dict:
+    """Delivery for one section/sentence. Legacy (no profile): the mood table as before. Profile: profile baseline
+    + story-arc intensity + mood offset + content cues, clamped so it never over-acts or sounds processed."""
+    M = MOODS[mood]
+    if not prof: return {"ex": M["ex"], "cfg": M["cfg"], "tempo": M["tempo"], "pitch": M["pitch"]}
+    d = intensity - .5
+    ex = prof["exaggeration"] + 2 * d * prof["ex_arc"] + (M["ex"] - .55) * .6
+    cfg = prof["cfg"] + (M["cfg"] - .5) * .6
+    tempo = prof["tempo"] * (M["tempo"] ** .7) * (1 + 2 * d * prof["tempo_arc"])
+    pitch = prof["pitch"] + M["pitch"] * .8 + d * prof["pitch_arc"]
+    if prof.get("dark_pitch") and DARK.search(text): pitch += prof["dark_pitch"]
+    if prof.get("number_emphasis") and NUMERIC.search(text): ex += .04; tempo *= .97   # land numbers and comparisons clearly
+    return {"ex": round(min(.8, max(.3, ex)), 2), "cfg": round(min(.7, max(.25, cfg)), 2), "temperature": prof["temperature"],
+            "tempo": round(min(1.2, max(.85, tempo)), 3), "pitch": round(min(.6, max(-1.6, pitch)), 1)}
+
+
+def plan_items(segments: list[dict], voice_cfg: dict) -> tuple[list[dict], dict | None]:
+    """Ordered synthesis items. With a profile and sections enabled, consecutive sentences of a segment that share a mood
+    become one coherent section (<= 220 chars, <= 3 sentences) so intonation flows across them; otherwise one item
+    per sentence. Each item: {seg, idx: [sentence indices], sents, text, tts, mood, ex, cfg, temperature?, tempo, pitch}."""
+    prof = load_profiles()["profiles"][voice_cfg["profile"]] if voice_cfg.get("profile") else None
+    genre = voice_cfg.get("default_mood", "conversational"); moods = direct(segments, genre); lex = lexicon()
+    flat = [(s, i, st) for s in segments for i, st in enumerate(split_sentences(s["text"]))]; N = max(1, len(flat) - 1)
+    pos = {(s["id"], i): n / N for n, (s, i, _st) in enumerate(flat)}
+    items = []
+    for s in segments:
+        sents = split_sentences(s["text"]); cur = None
+        for i, st in enumerate(sents):
+            m = moods[(s["id"], i)]
+            joinable = prof and prof.get("sections") and cur and cur["mood"] == m and len(cur["sents"]) < 3 and len(" ".join(cur["sents"]) + " " + st) <= 220
+            if joinable: cur["idx"].append(i); cur["sents"].append(st)
+            else:
+                cur = {"seg": s["id"], "idx": [i], "sents": [st], "mood": m}; items.append(cur)
+    for it in items:
+        it["text"] = " ".join(it["sents"]); tts = it["text"]
+        for w, say in lex.items(): tts = re.sub(rf"\b{re.escape(w)}\b", say, tts)
+        it["tts"] = tts
+        I = arc_at(prof["arc"], sum(pos[(it["seg"], i)] for i in it["idx"]) / len(it["idx"])) if prof else .5
+        it["intensity"] = round(I, 2); it.update(item_params(it["mood"], I, prof, it["text"]))
+    return items, prof
+
+
+def _key(it: dict, ref: str, prof: dict | None) -> str:
+    if not prof: return hashlib.sha256(json.dumps([it["tts"], ref, it["ex"], it["cfg"], "cb-v1"]).encode()).hexdigest()[:16]  # legacy cache key
+    return hashlib.sha256(json.dumps([it["tts"], ref, it["ex"], it["cfg"], it["temperature"], "cb-v2"]).encode()).hexdigest()[:16]
+
+
+def _job(it: dict, out: Path, seed: int) -> dict:
+    j = {"text": it["tts"], "exaggeration": it["ex"], "cfg": it["cfg"], "seed": seed, "out": str(out)}
+    if "temperature" in it: j["temperature"] = it["temperature"]
+    return j
+
+
 def _expressive_sentences(segments, voice_cfg, cache: Path) -> dict:
-    """Chatterbox path: returns {(seg_id, idx): wav_path}. Verifies each sentence with ASR; retries once with a new seed,
-    then falls back to Kokoro for that sentence (recorded in the report)."""
+    """Chatterbox path. Synthesizes sections (or sentences), verifies each with ASR (script proper nouns as vocabulary),
+    retries failed ones with fresh seeds, splits a failing section into sentences, and uses Kokoro only as the last resort.
+    Only defective items are regenerated; verified audio is cached (.ok marker)."""
     from .align import _model, norm_tokens, wer
     from .env import ROOT
     ref = str((ROOT / voice_cfg["ref"]) if not Path(voice_cfg["ref"]).is_absolute() else voice_cfg["ref"])
-    genre = voice_cfg.get("default_mood", "conversational"); moods = direct(segments, genre); plan, todo = {}, []
-    for s in segments:
-        for i, st in enumerate(split_sentences(s["text"])):
-            mood = moods[(s["id"], i)]; ex, cfg = MOODS[mood]["ex"], MOODS[mood]["cfg"]
-            key = hashlib.sha256(json.dumps([st, ref, ex, cfg, "cb-v1"]).encode()).hexdigest()[:16]
-            f = cache / "sent" / f"{key}.wav"; plan[(s["id"], i)] = {"text": st, "mood": mood, "file": f, "exaggeration": ex, "cfg": cfg}
-            if not f.exists(): todo.append({"text": st, "exaggeration": ex, "cfg": cfg, "seed": 1, "out": str(f)})
-    (cache / "sent").mkdir(parents=True, exist_ok=True)
-    report = {"provider": "chatterbox", "sentences": len(plan), "synthesized": len(todo), "retried": 0, "kokoro_fallback": []}
-    if todo: chatterbox_batch(todo, ref)
-    bad = []
-    for k, p in plan.items():
-        if not p["file"].exists(): bad.append(k); continue
-        segs, _ = _model().transcribe(str(p["file"]), language="en"); hyp = " ".join(x.text for x in segs)
-        if wer(norm_tokens(p["text"]), norm_tokens(hyp)) > .25: bad.append(k)
-    if bad:
-        report["retried"] = len(bad)
-        chatterbox_batch([{"text": plan[k]["text"], "exaggeration": plan[k]["exaggeration"], "cfg": plan[k]["cfg"], "seed": 7, "out": str(plan[k]["file"])} for k in bad], ref)
-        for k in bad:
-            segs, _ = _model().transcribe(str(plan[k]["file"]), language="en"); hyp = " ".join(x.text for x in segs)
-            if wer(norm_tokens(plan[k]["text"]), norm_tokens(hyp)) > .25:
-                kv = KokoroVoice().synthesize(plan[k]["text"], voice_cfg.get("fallback_id", "am_michael"), 1.0, voice_cfg.get("lang", "en-us"))
-                write_wav(plan[k]["file"], trim(kv.samples, kv.sr), kv.sr); report["kokoro_fallback"].append(plan[k]["text"])
-    report["genre"] = genre
-    for p in plan.values(): p["shaped"] = shape(p["file"], p["mood"])
-    return {"plan": plan, "report": report}
+    items, prof = plan_items(segments, voice_cfg); sent = cache / "sent"; sent.mkdir(parents=True, exist_ok=True)
+    names = sorted({w.strip(".,!?;:\"'") for s in segments for st in split_sentences(s["text"]) for w in st.split()[1:] if re.match(r"[A-Z][a-z]", w.strip("\"'"))})
+    prompt = ", ".join(names)[:400] or None
+    def score(f, text):
+        segs, _ = _model().transcribe(str(f), language="en", initial_prompt=prompt); return wer(norm_tokens(text), norm_tokens(" ".join(x.text for x in segs)))
+    report = {"provider": "chatterbox", "profile": voice_cfg.get("profile"), "sentences": sum(len(it["idx"]) for it in items), "items": len(items),
+              "synthesized": 0, "retried": 0, "split_sections": 0, "kokoro_fallback": [], "accepted_short": []}
+
+    def run_items(group: list[dict]) -> list[dict]:
+        """Synthesize missing, verify, retry. Returns items that still fail (not yet resolved)."""
+        for it in group: it["file"] = sent / f"{_key(it, ref, prof)}.wav"
+        todo = [it for it in group if not it["file"].exists()]
+        if todo: chatterbox_batch([_job(it, it["file"], 1) for it in todo], ref); report["synthesized"] += len(todo)
+        bad = []
+        for it in group:
+            f = it["file"]; ok, kk = f.with_suffix(".ok"), f.with_suffix(".kokoro")
+            if f.exists() and ok.exists() and not kk.exists(): continue
+            if f.exists() and not kk.exists() and score(f, it["text"]) <= .25: ok.write_text("1"); continue
+            bad.append(it)
+        if not bad: return []
+        report["retried"] += len(bad); best = {}
+        for seed in (7, 21):
+            todo2 = [it for it in bad if best.get(id(it), (9, None))[0] > .25]
+            if not todo2: break
+            outs = {id(it): it["file"].with_name(it["file"].stem + f".s{seed}.wav") for it in todo2}
+            chatterbox_batch([_job(it, outs[id(it)], seed) for it in todo2], ref)
+            for it in todo2:
+                o = outs[id(it)]
+                if o.exists() and (w := score(o, it["text"])) < best.get(id(it), (9, None))[0]: best[id(it)] = (w, o)
+        failed = []
+        for it in bad:
+            w, take = best.get(id(it), (9, None)); short = len(norm_tokens(it["text"])) <= 4
+            if take is not None and (w <= .25 or (short and w <= .5)):
+                it["file"].write_bytes(take.read_bytes()); it["file"].with_suffix(".kokoro").unlink(missing_ok=True); it["file"].with_suffix(".ok").write_text("1")
+                if w > .25: report["accepted_short"].append(f"{it['text']} (ASR WER {w})")
+            else: failed.append(it)
+        for tmp in sent.glob("*.s*.wav"): tmp.unlink(missing_ok=True)
+        return failed
+
+    failed = run_items(items)
+    # a failing multi-sentence section is regenerated sentence by sentence (only that section)
+    multi = [it for it in failed if len(it["idx"]) > 1]
+    for it in multi:
+        report["split_sections"] += 1; k = items.index(it); parts = []
+        for i, st in zip(it["idx"], it["sents"]):
+            p = {**{x: it[x] for x in ("seg", "mood", "intensity")}, "idx": [i], "sents": [st], "text": st, "tts": st}
+            for w, say in lexicon().items(): p["tts"] = re.sub(rf"\b{re.escape(w)}\b", say, p["tts"])
+            p.update(item_params(p["mood"], p["intensity"], prof, st)); parts.append(p)
+        items[k:k + 1] = parts
+    failed = [it for it in failed if len(it["idx"]) == 1] + (run_items([p for it in multi for p in items if p["seg"] == it["seg"] and p["idx"][0] in it["idx"]]) if multi else [])
+    for it in failed:  # last resort: Kokoro (a different voice), always reported for a listen
+        kv = KokoroVoice().synthesize(it["text"], voice_cfg.get("fallback_id", "am_michael"), 1.0, voice_cfg.get("lang", "en-us"))
+        write_wav(it["file"], trim(kv.samples, kv.sr), kv.sr); it["file"].with_suffix(".kokoro").write_text("1"); report["kokoro_fallback"].append(it["text"])
+    report["genre"] = voice_cfg.get("default_mood", "conversational")
+    for it in items: it["shaped"] = shape(it["file"], it["tempo"], it["pitch"])
+    # pace: bring the speaking rate into the profile's words-per-minute window (one global tempo correction, re-shaping only)
+    if prof:
+        sp = float(voice_cfg.get("sentence_pause", prof["sentence_pause"]))
+        def rate():
+            secs = 0.0
+            for j, it in enumerate(items):
+                x, r0 = _read(it["shaped"]); secs += len(trim_energy(x, r0)) / r0
+                if j + 1 < len(items) and items[j + 1]["seg"] == it["seg"]: secs += sentence_gap(it["sents"][-1], sp, items[j + 1]["mood"], prof["reveal_gap"])
+            return wpm_of(sum(len(norm_tokens(s["text"])) for s in segments), secs)
+        raw = rate(); lo, hi = prof["wpm"]; scale = 1.0
+        if not lo <= raw <= hi:
+            scale = round(min(1.15, max(.78, ((lo + hi) / 2) / raw)), 3)  # absolute item tempo still clamped .8-1.25 below
+            for it in items: it["tempo"] = round(min(1.25, max(.8, it["tempo"] * scale)), 3); it["shaped"] = shape(it["file"], it["tempo"], it["pitch"])
+        report["pace"] = {"wpm_target": [lo, hi], "wpm_raw": raw, "tempo_scale": scale, "wpm": rate()}
+    return {"items": items, "report": report, "profile": prof}
+
+
+def wpm_of(words: int, secs: float) -> float:
+    return round(words / secs * 60, 1) if secs > 0 else 0.0
 
 
 def narrate(segments: list[dict], voice_cfg: dict, out_dir: Path, provider: VoiceProvider | None = None, lead: float = .35, tail: float = .8) -> dict:
     """Synthesize each segment (cached by content hash), concatenate with script pauses.
     Returns timing dict: {total, sr, segments:[{id,text,start,end,audio,sha}]}. Writes audio/vo.wav.
-    voice_cfg.provider: 'kokoro' (fast) or 'chatterbox' (expressive, situation-aware moods; Kokoro fallback)."""
+    voice_cfg.provider: 'kokoro' (fast) or 'chatterbox' (expressive; category profile via voice_cfg.profile, see resolve_voice)."""
     cache = out_dir / "build" / "tts_cache"; cache.mkdir(parents=True, exist_ok=True)
     voice, speed, lang = voice_cfg.get("id", "am_michael"), float(voice_cfg.get("speed", 1.0)), voice_cfg.get("lang", "en-us")
     sp_gap = float(voice_cfg.get("sentence_pause", .22)); prov = voice_cfg.get("provider", "kokoro")
@@ -235,14 +374,16 @@ def narrate(segments: list[dict], voice_cfg: dict, out_dir: Path, provider: Voic
         try: expressive = _expressive_sentences(segments, voice_cfg, cache)
         except VoiceError as e:
             print(f"[voice] chatterbox unavailable ({e}); falling back to kokoro", flush=True); prov = "kokoro"
+    prof = expressive["profile"] if expressive else None
+    reveal = prof["reveal_gap"] if prof else .2; floor = prof["pause_floor"] if prof else 0.0
     parts, segs, t, sr = [], [], lead, 24000 if expressive else None
     for s in segments:
         sspeed = float(s.get("speed") or speed)
         if expressive:
-            sents = split_sentences(s["text"]); chunks = []
-            for i, st in enumerate(sents):
-                x, r0 = _read(expressive["plan"][(s["id"], i)]["shaped"]); chunks.append(trim_energy(_resample(x, r0, sr), sr))
-                if i < len(sents) - 1: chunks.append(np.zeros(int(sentence_gap(st, sp_gap, expressive["plan"][(s["id"], i + 1)]["mood"]) * sr), np.float32))
+            its = [it for it in expressive["items"] if it["seg"] == s["id"]]; chunks = []
+            for j, it in enumerate(its):
+                x, r0 = _read(it["shaped"]); chunks.append(trim_energy(_resample(x, r0, sr), sr))
+                if j < len(its) - 1: chunks.append(np.zeros(int(sentence_gap(it["sents"][-1], sp_gap, its[j + 1]["mood"], reveal) * sr), np.float32))
             x = np.concatenate(chunks); key = hashlib.sha256(x.tobytes()).hexdigest()[:16]; f = cache / f"{s['id']}_{key}.wav"
             if not f.exists(): write_wav(f, x, sr)
             sr0 = sr
@@ -256,15 +397,20 @@ def narrate(segments: list[dict], voice_cfg: dict, out_dir: Path, provider: Voic
         if sr and sr0 != sr: raise VoiceError("sample-rate mismatch between segments")
         sr = sr0; d = len(x) / sr
         segs.append({"id": s["id"], "text": s["text"], "start": round(t, 3), "end": round(t + d, 3), "audio": str(f.relative_to(out_dir)), "sha": key})
-        parts.append((t, x)); t += d + float(s.get("pause", .3))
-    total = t - float(segments[-1].get("pause", .3)) + tail
+        parts.append((t, x)); t += d + max(float(s.get("pause", .3)), floor)
+    total = t - max(float(segments[-1].get("pause", .3)), floor) + tail
     buf = np.zeros(int(total * sr) + 1, dtype=np.float32)
     for st, x in parts:
         i = int(round(st * sr)); buf[i:i + len(x)] += x
     write_wav(out_dir / "audio" / "vo.wav", buf, sr)
+    from .voice_analysis import clipping, long_silences, f0_median, centroid
+    spans = [(g["start"], g["end"]) for g in segs]; words = sum(len(s["text"].split()) for s in segments)
+    metrics = {"clipped_samples": clipping(buf), "long_silences_in_speech": long_silences(buf, sr, spans), "f0_median_hz": f0_median(buf, sr), "centroid_hz": centroid(buf, sr),
+               "wpm_speech": wpm_of(words, sum(e - a for a, e in spans))}
     timing = {"total": round(total, 3), "sr": sr, "voice": voice_cfg.get("ref", voice) if expressive else voice, "speed": speed, "fx": voice_cfg.get("fx", "none"),
-              "provider": prov, "model": "chatterbox (Resemble AI, MIT; Perth watermark kept)" if expressive else KokoroVoice.MODEL, "segments": segs,
-              **({"expressive": expressive["report"], "moods": {f"{k[0]}.{k[1]}": v["mood"] for k, v in expressive["plan"].items()}} if expressive else {})}
+              "provider": prov, "profile": voice_cfg.get("profile"), "model": "chatterbox (Resemble AI, MIT; Perth watermark kept)" if expressive else KokoroVoice.MODEL, "segments": segs, "voice_metrics": metrics,
+              **({"expressive": expressive["report"], "moods": {f"{it['seg']}.{it['idx'][0]}": it["mood"] for it in expressive["items"]},
+                  "direction": [{k: it[k] for k in ("seg", "idx", "mood", "intensity", "ex", "cfg", "tempo", "pitch")} for it in expressive["items"]]} if expressive else {})}
     (out_dir / "build").mkdir(exist_ok=True)
     (out_dir / "build" / "segments.json").write_text(json.dumps(timing, indent=1, ensure_ascii=False, default=str), encoding="utf-8")
     return timing

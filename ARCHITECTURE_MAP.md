@@ -23,7 +23,7 @@ Compact single-pass map of first-party code (vendor Three.js code excluded).
 | `engine/js/props.js` | 29 props/animals (`bulb`, `phone`, `book`, `paper`, `cup`, `pizza`, `trophy`, `money`, `gavel`, `mic`, `balloon`, `cake`, `alarm`, `laptop`, `sign`, `box`, `ball`, `car`, `chicken`, `rooster`, `dog`, `cat`, `tv`, `table`, `chair`, `podium`, `bed`, `tree`, `rock`, `sword`). | `PROPS`, `PROP_NAMES`, `makeProp()` |
 | `engine/js/overlays.js` | 2D Canvas overlay layer: captions (`*highlight*`), 25 vector `ICONS`, `drawSign`, `drawStamp`, `drawSparkles`, `drawGlint`, `drawBurst`, `drawFloatIcon`, `drawBubble`, `drawTitle`, `vignette`, `flash`, `progressBar`. | `parseCaption()`, `plain()`, `drawCaption()`, `ICONS`, `drawIcon()`, `drawSign()`, `drawStamp()`, `drawSparkles()`, `drawGlint()`, `drawBurst()`, `drawFloatIcon()`, `drawBubble()`, `drawTitle()`, `vignette()`, `flash()`, `progressBar()` |
 | `engine/js/util.js` | Math, easing (`E`), seeded PRNG (`rng`, `hash`), `canvasTex`, procedural textures (`tex`), cached materials (`M`), mesh helpers (`box`, `cyl`, `sph`, `emissive`, `textPlane`, `fitText`). | `clamp`, `lerp`, `inv`, `smooth`, `E`, `rng`, `hash`, `V`, `toV`, `deg`, `pick`, `noise1`, `canvasTex`, `noiseFill`, `tex`, `M`, `mesh`, `box`, `cyl`, `sph`, `emissive`, `textPlane`, `fitText` |
-| `scripts/render.mjs` | Zero-dependency HTTP static server + raw CDP Chrome driver. Commands: `check`, `preview`, `frames`, `eval`. | CLI |
+| `scripts/render.mjs` | Zero-dependency HTTP static server + raw CDP Chrome driver. Commands: `check`, `preview`, `scan` (early-QA luma + blocky framing → `build/scan.json`), `frames`, `eval`. | CLI |
 | `scripts/bs.py` | Audio + assembly CLI (Python + numpy + ffmpeg): `init`, `script`, `estimate`, `align` (energy DP / ElevenLabs JSON / SRT), `mix` (VO + SFX + ducked music + loudnorm -14 LUFS), `encode` (H.264/AAC MP4), `sfx-pack`. | CLI |
 | `scripts/sfx_synth.py` | Deterministic numpy synthesizer for the 27 built-in WAV SFX files. | `build(out)` |
 | `scripts/elevenlabs.py` | Optional stdlib-only ElevenLabs API client (`voices`, `tts`, `align`, `sfx`). Not required for core local pipeline. | CLI |
@@ -51,6 +51,9 @@ Fixed since the initial audit: Windows `fileURLToPath`, content-addressed frame 
 | `studio/align.py` | production/eval | faster-whisper word timing mapped onto script words, number/abbrev normalisation, WER |
 | `studio/compile.py` | production | script + measured timing → motion story or legacy blocky story/timing; narration time anchors; caption-band layout lint |
 | `studio/produce.py` | production | stage pipeline → MP4, SRT/VTT, metadata, qa.json, manifest.json; `on_stage` callback for the queue |
+| `scripts/run_batch.py` | control | one-command batch: generator `SCRIPTS` → preview → auto length tuning → early QA → render → final QA → strips → DELIVERY + titles; resumable state `output/batchN/run_state.json`, logs `work/batchN_logs/`, `SUMMARY.md` |
+| `studio/tune.py` | production | duration tuning by inter-segment pause delta (+ sentence_pause when capped); never touches words or TTS |
+| `studio/early_qa.py` | evaluation | pre-render gate: near-black runs from `render.mjs scan` luma, narration WER, blocky framing heuristic, engine warnings |
 | `studio/qa.py` | evaluation | editorial gate (claims/sources/rights), narration WER gate, ffprobe/blackdetect/freezedetect/ebur128/silence checks |
 | `studio/music.py` | production | procedural original ambient beds |
 | `engines/motion/` | production | Canvas2D motion engine (sky, terrain, sea, particles, silhouettes, text, labels, counters, bars, line, map, diagram, timeline, document, icon, image); same ENGINE API as blocky; selected by `story.engine == "motion"` |
