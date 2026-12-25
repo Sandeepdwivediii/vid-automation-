@@ -64,7 +64,7 @@ WAITING on owner approval of `SCRIPTS_FOR_APPROVAL.md` batch 1 → then build sc
 - GPU render 1080p ≈3 fps (2 workers); 720p ≈10 fps (1 worker). Frames deterministic per backend.
 
 ## Blockers / approvals pending
-- Runtime LLM: approved; Ollama installed; model qwen2.5:7b downloading (benchmark pending).
+- Runtime LLM: approved; Ollama installed; qwen2.5:7b pulled. Benchmark (CPU, this laptop): 6.7 tok/s generation, 14 s cold load, valid JSON with `format: json`. ~2–3 min per full script draft. Output quality: generic/plain — usable for drafts/outlines, must pass editorial gate + owner approval; not yet wired as ModelProvider.
 - Phase 1 gate: owner approved visuals (2026-12-25).
 - Real analytics exports — not supplied (Phase 5 real-data validation BLOCKED until supplied).
 
