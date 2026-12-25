@@ -5,11 +5,11 @@
   "id": "am_michael",
   "speed": 1.0,
   "provider": "chatterbox",
-  "ref": "assets/voices/narrator_male_ref.wav",
-  "default_mood": "suspense",
-  "fx": "suspense",
+  "ref": "assets/voices/narrator_young_male_ref.wav",
+  "default_mood": "mystery",
+  "fx": "studio",
   "fallback_id": "am_michael",
-  "sentence_pause": 0.25
+  "sentence_pause": 0.22
  },
  "brand": "THE UNEXPLAINED FILE",
  "theme": {

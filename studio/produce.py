@@ -108,7 +108,8 @@ def produce(proj: Path, profile: str = "final", skip_render: bool = False, on_st
     if mood:
         mp = S("music", music.write, proj / "audio" / "music.wav", info["duration"] + .5, mood, script.get("music", {}).get("seed", 1))
         margs = ["--music", str(mp), "--music-db", str(script.get("music", {}).get("db", -22))]
-    FX = {"warm": "bass=g=2.5:f=140,treble=g=-1:f=7000",
+    FX = {"studio": "highpass=f=75,lowpass=f=15000,equalizer=f=250:t=q:w=1.2:g=-1.5,equalizer=f=3200:t=q:w=1.4:g=1.5,deesser=i=0.25,acompressor=threshold=-20dB:ratio=2.5:attack=8:release=140:makeup=1.5",
+          "warm": "bass=g=2.5:f=140,treble=g=-1:f=7000",
           "suspense": "bass=g=3:f=120,treble=g=-1.5:f=6500,aecho=0.8:0.6:70|140:0.18|0.10",
           "documentary": "bass=g=2:f=130,aecho=0.8:0.55:45|90:0.12|0.06"}
     fx = script.get("voice", {}).get("fx", "none")

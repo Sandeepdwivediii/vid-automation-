@@ -5,11 +5,11 @@
   "id": "am_michael",
   "speed": 1.0,
   "provider": "chatterbox",
-  "ref": "assets/voices/explainer_male_ref.wav",
-  "default_mood": "calm",
-  "fx": "none",
+  "ref": "assets/voices/narrator_young_male_ref.wav",
+  "default_mood": "conversational",
+  "fx": "studio",
   "fallback_id": "am_michael",
-  "sentence_pause": 0.25
+  "sentence_pause": 0.22
  },
  "brand": "MONEY, MAPPED",
  "theme": {

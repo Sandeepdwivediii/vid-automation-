@@ -66,17 +66,37 @@ def trim(x: np.ndarray, sr: int, thr_db: float = -45) -> np.ndarray:
     pad = int(.04 * sr); return x[max(0, idx[0] - pad): idx[-1] + pad]
 
 
-def sentence_gap(sentence: str, base: float) -> float:
-    """Breath after a sentence, by how it ends: trailing '...' = suspense beat, '?' = let it land, one-word line = dramatic."""
-    t = sentence.strip()
-    if t.endswith(("...", "…")): return base + .45
-    if t.endswith("?"): return base + .2
-    if len(t.split()) <= 2: return base + .3
-    return base
+def sentence_gap(sentence: str, base: float, next_mood: str | None = None) -> float:
+    """Breath after a sentence: trailing '...' = suspense beat, '?' = let it land, one/two-word line = dramatic,
+    plus a micro-pause before a reveal / twist. Capped so pauses never drag (docs/VOICE_DIRECTION.md)."""
+    t = sentence.strip(); g = base
+    if t.endswith(("...", "…")): g += .38
+    elif t.endswith("?"): g += .18
+    elif len(t.split()) <= 2: g += .25
+    if next_mood == "reveal": g += .2
+    return min(g, base + .6)
 
 
-MOODS = {  # Chatterbox delivery per situation: exaggeration (emotion intensity), cfg (lower = slower, more deliberate)
-    "neutral": (.5, .5), "calm": (.35, .5), "suspense": (.7, .3), "excited": (.85, .5), "sad": (.5, .35), "playful": (.75, .45)}
+# Delivery per situation (docs/VOICE_DIRECTION.md). Chatterbox: ex = emotion intensity (kept <= .78 so it never over-acts),
+# cfg = pacing/adherence (lower = slower, more deliberate). tempo/pitch = subtle post-shaping (rubberband, formants preserved):
+# faster when urgent, slower + lower for secrets and sad moments. pitch in semitones.
+MOODS = {
+    "conversational": dict(ex=.55, cfg=.5, tempo=1.0, pitch=0),      # the narrator's baseline: a real person telling you a story
+    "hook":           dict(ex=.7, cfg=.5, tempo=1.04, pitch=0),      # first line: grab attention in 2-3 s
+    "reveal":         dict(ex=.62, cfg=.35, tempo=.96, pitch=-.5),   # shocking reveal / twist / disturbing secret: lower, deliberate
+    "horror":         dict(ex=.6, cfg=.3, tempo=.95, pitch=-.6),     # eerie, controlled fear, gradual tension
+    "mystery":        dict(ex=.6, cfg=.4, tempo=.98, pitch=-.2),     # curious, investigative, increasingly suspenseful
+    "thriller":       dict(ex=.75, cfg=.55, tempo=1.07, pitch=0),    # urgent, intense, faster at high stakes
+    "emotional":      dict(ex=.55, cfg=.4, tempo=.97, pitch=0),      # warm, sincere, vulnerable
+    "comedy":         dict(ex=.7, cfg=.5, tempo=1.03, pitch=.3),     # playful, lively, comic timing
+    "adventure":      dict(ex=.75, cfg=.5, tempo=1.04, pitch=.2),    # excited, confident, anticipation
+    "tragedy":        dict(ex=.45, cfg=.35, tempo=.94, pitch=-.4),   # soft, reflective, restrained
+    # legacy names (batch 1/2 scripts)
+    "neutral":  dict(ex=.5, cfg=.5, tempo=1.0, pitch=0), "calm": dict(ex=.4, cfg=.5, tempo=.98, pitch=0),
+    "suspense": dict(ex=.65, cfg=.3, tempo=.97, pitch=-.3), "excited": dict(ex=.75, cfg=.5, tempo=1.05, pitch=0),
+    "sad":      dict(ex=.45, cfg=.35, tempo=.95, pitch=-.3), "playful": dict(ex=.7, cfg=.45, tempo=1.02, pitch=.2)}
+DARK = re.compile(r"\b(died|dead|death|deaths|killed|kill|bodies|body|blood|corpse|missing|vanished|disappeared|scream\w*|never (?:seen|found|came back))\b", re.I)
+URGENT_GENRES = {"thriller", "horror", "adventure"}
 
 
 def split_sentences(text: str) -> list[str]:
@@ -84,10 +104,43 @@ def split_sentences(text: str) -> list[str]:
 
 
 def infer_mood(sentence: str, default: str) -> str:
+    """Single-sentence fallback (no context). Prefer direct() which also uses story position."""
     t = sentence.strip()
-    if t.endswith(("...", "…")): return "suspense"
+    if t.endswith(("...", "…")): return "suspense" if default in ("neutral", "calm", "suspense", "excited", "sad", "playful") else "mystery"
     if t.endswith("!"): return "excited"
     return default
+
+
+def direct(segments: list[dict], genre: str) -> dict:
+    """Narrative director: a mood for every sentence from genre + story position + the text itself.
+    Explicit segment 'mood' always wins. Returns {(seg_id, idx): mood}."""
+    flat = [(s, i, st) for s in segments for i, st in enumerate(split_sentences(s["text"]))]
+    out, prev = {}, ""
+    for n, (s, i, st) in enumerate(flat):
+        t = st.strip(); last = n == len(flat) - 1
+        if s.get("mood"): m = s["mood"]
+        elif n == 0: m = "hook"
+        elif last or prev.endswith(("...", "…")):  # payoff after a suspense beat, and the closing twist
+            m = "comedy" if genre in ("comedy", "playful") and not DARK.search(t) else "reveal"
+        elif DARK.search(t): m = "horror" if genre in ("horror", "mystery", "suspense", "thriller") else "tragedy"
+        elif t.endswith("!"): m = genre if genre in URGENT_GENRES | {"comedy"} else "excited"
+        elif t.endswith("?"): m = "mystery" if genre not in ("comedy", "playful") else genre
+        else: m = genre
+        out[(s["id"], i)] = m if m in MOODS else "conversational"; prev = t
+    return out
+
+
+def shape(src: Path, mood: str) -> Path:
+    """Apply the mood's tempo/pitch (rubberband, formants preserved). Cached next to the source."""
+    p = MOODS[mood]
+    if p["tempo"] == 1.0 and p["pitch"] == 0: return src
+    from .env import run, tool
+    dst = src.with_name(f"{src.stem}_t{p['tempo']}_p{p['pitch']}.wav")
+    if not dst.exists():
+        r = run([tool("ffmpeg") or "ffmpeg", "-v", "error", "-y", "-i", str(src), "-af",
+                 f"rubberband=tempo={p['tempo']}:pitch={2 ** (p['pitch'] / 12):.5f}:formant=preserved:transients=smooth", str(dst)], timeout=120)
+        if r.returncode: return src  # shaping is cosmetic; never fail narration over it
+    return dst
 
 
 def trim_energy(x: np.ndarray, sr: int, floor_db: float = -40, rel_db: float = 35) -> np.ndarray:
@@ -142,10 +195,10 @@ def _expressive_sentences(segments, voice_cfg, cache: Path) -> dict:
     from .align import _model, norm_tokens, wer
     from .env import ROOT
     ref = str((ROOT / voice_cfg["ref"]) if not Path(voice_cfg["ref"]).is_absolute() else voice_cfg["ref"])
-    default = voice_cfg.get("default_mood", "neutral"); plan, todo = {}, []
+    genre = voice_cfg.get("default_mood", "conversational"); moods = direct(segments, genre); plan, todo = {}, []
     for s in segments:
         for i, st in enumerate(split_sentences(s["text"])):
-            mood = s.get("mood") or infer_mood(st, default); ex, cfg = MOODS[mood]
+            mood = moods[(s["id"], i)]; ex, cfg = MOODS[mood]["ex"], MOODS[mood]["cfg"]
             key = hashlib.sha256(json.dumps([st, ref, ex, cfg, "cb-v1"]).encode()).hexdigest()[:16]
             f = cache / "sent" / f"{key}.wav"; plan[(s["id"], i)] = {"text": st, "mood": mood, "file": f, "exaggeration": ex, "cfg": cfg}
             if not f.exists(): todo.append({"text": st, "exaggeration": ex, "cfg": cfg, "seed": 1, "out": str(f)})
@@ -165,6 +218,8 @@ def _expressive_sentences(segments, voice_cfg, cache: Path) -> dict:
             if wer(norm_tokens(plan[k]["text"]), norm_tokens(hyp)) > .25:
                 kv = KokoroVoice().synthesize(plan[k]["text"], voice_cfg.get("fallback_id", "am_michael"), 1.0, voice_cfg.get("lang", "en-us"))
                 write_wav(plan[k]["file"], trim(kv.samples, kv.sr), kv.sr); report["kokoro_fallback"].append(plan[k]["text"])
+    report["genre"] = genre
+    for p in plan.values(): p["shaped"] = shape(p["file"], p["mood"])
     return {"plan": plan, "report": report}
 
 
@@ -186,8 +241,8 @@ def narrate(segments: list[dict], voice_cfg: dict, out_dir: Path, provider: Voic
         if expressive:
             sents = split_sentences(s["text"]); chunks = []
             for i, st in enumerate(sents):
-                x, r0 = _read(expressive["plan"][(s["id"], i)]["file"]); chunks.append(trim_energy(_resample(x, r0, sr), sr))
-                if i < len(sents) - 1: chunks.append(np.zeros(int(sentence_gap(st, sp_gap) * sr), np.float32))
+                x, r0 = _read(expressive["plan"][(s["id"], i)]["shaped"]); chunks.append(trim_energy(_resample(x, r0, sr), sr))
+                if i < len(sents) - 1: chunks.append(np.zeros(int(sentence_gap(st, sp_gap, expressive["plan"][(s["id"], i + 1)]["mood"]) * sr), np.float32))
             x = np.concatenate(chunks); key = hashlib.sha256(x.tobytes()).hexdigest()[:16]; f = cache / f"{s['id']}_{key}.wav"
             if not f.exists(): write_wav(f, x, sr)
             sr0 = sr

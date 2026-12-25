@@ -48,12 +48,16 @@ class Claim(Strict):
     as_of: Optional[str] = None
 
 
+Mood = Literal["conversational", "hook", "reveal", "horror", "mystery", "thriller", "emotional", "comedy", "adventure", "tragedy",
+               "neutral", "calm", "suspense", "excited", "sad", "playful"]  # see studio/voice.py MOODS + docs/VOICE_DIRECTION.md
+
+
 class Segment(Strict):
     id: str = Field(pattern=r"^[A-Za-z0-9_]+$")
     text: str = Field(min_length=1, max_length=600)
     pause: float = Field(0.3, ge=0, le=5)
     speed: Optional[float] = Field(None, ge=.5, le=2)   # per-line pacing override (e.g. slower on suspense beats)
-    mood: Optional[Literal["neutral", "calm", "suspense", "excited", "sad", "playful"]] = None  # delivery for this line (chatterbox)
+    mood: Optional[Mood] = None  # delivery for this line (chatterbox); omitted = narrative director decides
     claims: list[str] = []
     scene: Optional[dict[str, Any]] = None
 
@@ -63,10 +67,10 @@ class Voice(Strict):
     speed: float = Field(1.0, ge=.5, le=2)
     lang: str = "en-us"
     sentence_pause: float = Field(.22, ge=0, le=2)      # breath between sentences inside a segment
-    fx: Literal["none", "warm", "suspense", "documentary"] = "none"  # post-processing character of the narration
+    fx: Literal["none", "studio", "warm", "suspense", "documentary"] = "none"  # studio = clean, clear, no bass boost (default)  # post-processing character of the narration
     provider: Literal["kokoro", "chatterbox"] = "kokoro"   # chatterbox = expressive, situation-aware (slower, CPU ~8-12x realtime)
     ref: Optional[str] = None                               # chatterbox voice reference wav (repo-relative)
-    default_mood: Literal["neutral", "calm", "suspense", "excited", "sad", "playful"] = "neutral"
+    default_mood: Mood = "conversational"   # the GENRE of the video (horror/mystery/thriller/emotional/comedy/adventure/tragedy/conversational)
     fallback_id: str = "am_michael"                         # kokoro voice used if a chatterbox sentence fails verification
 
 

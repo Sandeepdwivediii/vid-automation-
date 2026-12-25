@@ -46,6 +46,7 @@ Batch 1 DELIVERED (6 videos, all QA pass) → `DELIVERY/batch1/` + TITLES_AND_DE
 
 ## ON HOLD (owner, 2026-12-25)
 - Voice: RESOLVED 2026-12-25 → Chatterbox (MIT) expressive male narration with situation moods (D-016); channel voice blocks in channels/*.json. Previously considered VoiceStudio (github.com/debpalash/VoiceStudio, AGPL-3.0 app, Electron + local API/CLI, CPU OK on Windows). BLOCKER: default OmniVoice weights are CC-BY-NC (non-commercial) — owner must confirm commercial intent / pick a commercially licensed engine before integration. Not installed yet. Original note — owner wants a voice file that uses voice information and handles voiceover by situation; keep a MALE voice. Owner will provide details — do NOT build until received. Current state: per-channel Kokoro voices + sentence pacing (Kokoro remains the active provider) + FX in studio/voice.py & produce.py.
+- Voice brief APPLIED 2026-12-25 (owner text in docs/VOICE_DIRECTION.md): single narrator identity for all channels (assets/voices/narrator_young_male_ref.wav, synthetic young American male), genre via voice.default_mood, narrative director `direct()` (hook/reveal/genre/dark/urgent per sentence), MOODS with exaggeration+cfg+rubberband tempo/pitch, reveal micro-pauses, fx `studio` (clean, no bass boost/echo). Test render: output/voice_test/float-town -> DELIVERY/voice_test/.
 - Batch 2 approval also pending (owner said "wait").
 
 ## Batch log

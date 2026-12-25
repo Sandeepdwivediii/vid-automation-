@@ -26,3 +26,19 @@ def test_editorial_gate_blocks_missing_source(proto):
     assert not qa.check_script(s)["pass"]
     s["claims"][0]["sources"] = ["s1"]; s["claims"][1]["status"] = "unresolved"; assert not qa.check_script(s)["pass"]
     s["claims"][1]["status"] = "ok"; s["assets"] = [{"id": "a1", "license": "unknown"}]; assert not qa.check_script(s)["pass"]
+
+
+def test_narrative_director():
+    from studio.voice import direct, sentence_gap, MOODS
+    segs = [{"id": "a", "text": "In this town, nobody sleeps. Ever."}, {"id": "b", "text": "Then one night, Max heard a knock..."},
+            {"id": "c", "text": "It was his own voice."}, {"id": "d", "text": "The family was never seen again."},
+            {"id": "e", "text": "Run!", "mood": "thriller"}, {"id": "f", "text": "And nobody knows why."}]
+    m = direct(segs, "horror")
+    assert m[("a", 0)] == "hook"                   # strong opener
+    assert m[("c", 0)] == "reveal"                 # payoff right after a '...' beat
+    assert m[("d", 0)] == "horror"                 # dark content inside a horror story
+    assert m[("e", 0)] == "thriller"               # explicit mood always wins
+    assert m[("f", 0)] == "reveal"                 # final twist
+    assert direct(segs, "comedy")[("d", 0)] == "tragedy"
+    assert all(v in MOODS for v in m.values())
+    assert sentence_gap("a knock...", .22, "reveal") > sentence_gap("a knock.", .22) and sentence_gap("x...", .22, "reveal") <= .22 + .6
