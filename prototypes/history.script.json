@@ -1,0 +1,44 @@
+{"id":"proto-history-molasses","channel":"history","format":"short","engine":"motion","authored_by":"dev-agent (Phase 1 prototype)","title":"The Boston Molasses Flood",
+ "voice":{"id":"bm_george","speed":1.0},"music":{"mood":"tense","db":-24},"duration_range":[45,90],
+ "story":{"width":1080,"height":1920,"fps":30,"brand":{"text":"HISTORY, ANIMATED"},"theme":{"accent":"#e8a33d","accent2":"#7fb0d8","serif":true,"grain":0.07,"vignette":0.45},"captions":{"y":0.74,"size":70}},
+ "segments":[
+  {"id":"n1","text":"On January 15th, 1919, a giant steel tank in Boston's North End held 2.3 million gallons of molasses.","claims":["c1"],"scene":{"source":"Date, place, volume: Wikipedia, Great Molasses Flood","camera":{"zoom":[1.0,1.12],"pan":[[0,0],[0,-30]]},"layers":[
+    {"type":"sky","preset":"day"},{"type":"terrain","kind":"city","layers":3,"base":0.66,"color":"#3d3a3f","haze":"#a9b8c9","windows":false,"drift":3},
+    {"type":"diagram","parts":[{"shape":"box","x":0.5,"y":0.56,"w":520,"h":560,"radius":30,"color":"#3b2d22","fill":"#5c4430","label":""},{"shape":"label","x":0.5,"y":0.42,"text":"2.3 million gallons","at":"@2.3","size":44}]},
+    {"type":"text","text":"*1919* · Boston","y":0.2,"size":100,"font":"serif"},{"type":"label","kind":"illustrative","text":"illustration","x":0.5,"y":0.3,"at":0.6}]}},
+  {"id":"n2","text":"At about 12:30 in the afternoon, it burst.","claims":["c2"],"scene":{"transition":"flash","camera":{"zoom":[1.15,1.0],"shake":30},"layers":[
+    {"type":"sky","preset":"storm"},{"type":"icon","name":"clock","x":0.5,"y":0.36,"size":260,"color":"#f1ede4"},{"type":"text","text":"*12:30* PM","y":0.55,"size":140},{"type":"particles","kind":"embers","count":40,"color":"#c8822e"}],"sfx":[{"at":"@burst","name":"impact"}]}},
+  {"id":"n3","text":"A wave of molasses, an estimated 25 feet high, tore through the streets at around 35 miles per hour.","claims":["c3"],"scene":{"transition":"wipe","camera":{"zoom":[1.0,1.08],"pan":[[40,0],[-40,0]]},"layers":[
+    {"type":"sky","preset":"sepia"},{"type":"terrain","kind":"city","layers":2,"base":0.62,"color":"#241a12","haze":"#7a5a3a","windows":false},
+    {"type":"terrain","kind":"waves","layers":3,"base":0.8,"amp":0.14,"color":"#2a1306","haze":"#8a4d1c","drift":140,"depth":1},
+    {"type":"counter","from":0,"to":25,"suffix":" ft","y":0.24,"size":190,"label":"estimated wave height","at":"@25"},{"type":"counter","from":0,"to":35,"suffix":" mph","y":0.44,"size":130,"label":"estimated speed","at":"@35","color":"#f1ede4"}],"sfx":[{"at":0.1,"name":"whoosh_long"}]}},
+  {"id":"n4","text":"Twenty-one people were killed. About 150 were injured.","claims":["c4"],"scene":{"transition":"fade","camera":{"zoom":[1.05,1.0]},"layers":[
+    {"type":"sky","preset":"ink"},{"type":"silhouette","shape":"crowd","x":0.5,"y":0.78,"size":300,"count":11,"color":"#2b2f3a"},
+    {"type":"counter","from":0,"to":21,"y":0.3,"size":230,"label":"killed","color":"#e8a33d"},{"type":"counter","from":0,"to":150,"prefix":"~","y":0.52,"size":150,"label":"injured","color":"#f1ede4","at":"@About"}]}},
+  {"id":"n5","text":"And the strangest part? The cold made it far worse.","scene":{"transition":"zoom","layers":[
+    {"type":"sky","preset":"night","stars":50},{"type":"particles","kind":"snow","count":120},{"type":"text","text":"The *cold* made it worse","y":0.4,"size":120,"font":"serif"}]}},
+  {"id":"n6","text":"In 2016, Harvard researchers studied the disaster. As the molasses cooled, it thickened quickly, trapping people before they could be freed.","claims":["c5"],"scene":{"transition":"wipe","layers":[
+    {"type":"sky","preset":"blueprint"},{"type":"label","kind":"analysis","text":"2016 study","x":0.5,"y":0.16},
+    {"type":"line","title":"Thickness as it cools","x":0.14,"y":0.28,"w":0.74,"h":0.26,"area":true,"series":[{"values":[1,1.2,1.6,2.3,3.4,5,7.2],"endLabel":"thicker"}],"xlabels":["warm","","","","","","cold"],"min":0,"max":8,"decimals":0,"drawDur":3,"yTicks":false},
+    {"type":"label","kind":"illustrative","text":"illustrative curve, not measured data","x":0.5,"y":0.66,"size":28},
+    {"type":"diagram","parts":[{"shape":"drop","x":0.5,"y":0.8,"size":110,"color":"#5c3a1a","at":"@thickened"}]}]}},
+  {"id":"n7","text":"Residents sued the company that owned the tank. After three years of hearings, it was found responsible.","claims":["c6"],"scene":{"transition":"fade","camera":{"zoom":[1.0,1.06]},"layers":[
+    {"type":"sky","preset":"parchment"},{"type":"particles","kind":"dust","count":50,"color":"#7a5a3a"},
+    {"type":"document","title":"Court-appointed auditor","text":"After three years of hearings, the auditor found the United States Industrial Alcohol Company *responsible*.","y":0.34,"size":46,"cps":30},
+    {"type":"timeline","y":0.58,"items":[{"year":1919,"label":"Flood"},{"year":1922,"label":"Finding"}],"color":"#3a2a18","accent":"#a3271a"}]}},
+  {"id":"n8","text":"It paid out 628 thousand dollars in damages.","claims":["c7"],"scene":{"transition":"flash","layers":[
+    {"type":"sky","preset":"sepia"},{"type":"counter","from":0,"to":628000,"prefix":"$","y":0.4,"size":170,"label":"damages paid","countDur":1.8},{"type":"icon","name":"coin","x":0.5,"y":0.2,"size":150}]}},
+  {"id":"n9","text":"A flood of syrup that became one of the strangest disasters in American history.","scene":{"transition":"fade","camera":{"zoom":[1.0,1.15]},"layers":[
+    {"type":"sky","preset":"dusk","stars":30},{"type":"terrain","kind":"city","layers":3,"base":0.72,"color":"#120f1f","haze":"#6b4a6e"},
+    {"type":"text","text":"The Great *Molasses* Flood","y":0.35,"size":118,"font":"serif"},{"type":"text","text":"Boston · 1919","y":0.48,"size":60,"font":"body","anim":"rise","at":0.8}]}}
+ ],
+ "claims":[
+  {"id":"c1","text":"15 Jan 1919, North End Boston, tank held up to 2.3 million US gallons","type":"fact","sources":["s1"],"status":"checked-tertiary"},
+  {"id":"c2","text":"Tank burst at approximately 12:30 pm","type":"fact","sources":["s1"],"status":"checked-tertiary"},
+  {"id":"c3","text":"Wave about 25 ft high at peak, estimated 35 mph","type":"fact","sources":["s1"],"status":"checked-tertiary"},
+  {"id":"c4","text":"21 killed, about 150 injured","type":"fact","sources":["s1"],"status":"checked-tertiary"},
+  {"id":"c5","text":"2016 Harvard study: molasses cooled and thickened quickly, hampering rescue","type":"fact","sources":["s1"],"status":"checked-tertiary"},
+  {"id":"c6","text":"119 residents sued USIA; auditor found USIA responsible after three years of hearings","type":"fact","sources":["s1"],"status":"checked-tertiary"},
+  {"id":"c7","text":"USIA paid $628,000 in damages","type":"fact","sources":["s1"],"status":"checked-tertiary"}],
+ "sources":[{"id":"s1","title":"Great Molasses Flood","publisher":"Wikipedia","url":"https://en.wikipedia.org/wiki/Great_Molasses_Flood","accessed":"2026-12-25","tier":"tertiary","note":"Facts confirmed against article text on access date; primary sources (Puleo 2003, court records) not yet consulted"}],
+ "metadata":{"titles":["Boston Was Hit by a 25-Foot Wave of Molasses","The Deadliest Syrup in History","Why Cold Molasses Was Deadly"],"description":"On January 15, 1919, a tank of 2.3 million gallons of molasses burst in Boston's North End. Sources in metadata."}}

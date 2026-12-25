@@ -18,6 +18,10 @@ const opt = {}; for (let i = 0; i < rest.length; i++) { if (rest[i].startsWith('
 if (!cmd || !projArg) { console.log(fs.readFileSync(fileURLToPath(import.meta.url)).toString().split('\n').slice(1, 10).join('\n')); process.exit(1); }
 const PROJ = path.resolve(projArg); const BUILD = path.join(PROJ, 'build'); fs.mkdirSync(BUILD, { recursive: true });
 if (!fs.existsSync(path.join(PROJ, 'story.json'))) { console.error('No story.json in ' + PROJ); process.exit(1); }
+// engine selection: story.engine === 'motion' -> engines/motion, otherwise the legacy blocky engine
+const ENGINE_KIND = (() => { try { return JSON.parse(fs.readFileSync(path.join(PROJ, 'story.json'), 'utf8')).engine === 'motion' ? 'motion' : 'blocky'; } catch { return 'blocky'; } })();
+const ENGINE_ENTRY = ENGINE_KIND === 'motion' ? '/engines/motion/index.html' : '/engine/index.html';
+const ENGINE_DIRS = ENGINE_KIND === 'motion' ? [path.join(SKILL, 'engines', 'motion'), path.join(SKILL, 'engines', 'motion', 'data')] : [path.join(SKILL, 'engine', 'js')];
 
 // ---------------------------------------------------------------- find chrome
 export function findChrome() {
@@ -45,13 +49,14 @@ function computeCacheKey(extra = {}) {
   h.update('bs-v2-cache\n');
   h.update('story:' + (sha256File(path.join(PROJ, 'story.json')) || '') + '\n');
   h.update('timing:' + (sha256File(path.join(BUILD, 'timing.json')) || '') + '\n');
-  const jsDir = path.join(SKILL, 'engine', 'js');
-  if (fs.existsSync(jsDir)) {
+  h.update('engine:' + ENGINE_KIND + '\n');
+  for (const jsDir of ENGINE_DIRS) {
+    if (!fs.existsSync(jsDir)) continue;
     for (const f of fs.readdirSync(jsDir).sort()) {
-      if (f.endsWith('.js')) h.update(`js/${f}:${sha256File(path.join(jsDir, f))}\n`);
+      if (/\.(js|json|html)$/.test(f)) h.update(`${path.basename(jsDir)}/${f}:${sha256File(path.join(jsDir, f))}\n`);
     }
   }
-  h.update('html:' + (sha256File(path.join(SKILL, 'engine', 'index.html')) || '') + '\n');
+  h.update('html:' + (sha256File(path.join(SKILL, ENGINE_ENTRY.slice(1))) || '') + '\n');
   h.update('extra:' + JSON.stringify(extra) + '\n');
   return h.digest('hex');
 }
@@ -69,7 +74,7 @@ function isValidJpeg(p) {
 }
 
 // ---------------------------------------------------------------- static server: skill at /, project at /project/
-const TYPES = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.otf': 'font/otf', '.ttf': 'font/ttf', '.png': 'image/png', '.jpg': 'image/jpeg' };
+const TYPES = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.otf': 'font/otf', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.png': 'image/png', '.jpg': 'image/jpeg' };
 function serve() {
   const missing = [];
   const srv = http.createServer((q, r) => {
@@ -112,11 +117,11 @@ async function launch(chrome, gpu) {
 }
 async function openEngine(chrome, port, missing, q = '') {
   const b = await launch(chrome, !!opt.gpu);
-  await b.send('Page.navigate', { url: `http://127.0.0.1:${port}/engine/index.html?project=/project/${q}` }, b.sessionId);
+  await b.send('Page.navigate', { url: `http://127.0.0.1:${port}${ENGINE_ENTRY}?project=/project/${q}` }, b.sessionId);
   const timeoutMs = Number(opt.timeout || 90) * 1000;
   const t0 = Date.now();
   while (true) {
-    if (missing.includes('/engine/index.html')) { b.close(); throw new Error('Engine entry missing (404 /engine/index.html) at SKILL=' + SKILL); }
+    if (missing.includes(ENGINE_ENTRY)) { b.close(); throw new Error(`Engine entry missing (404 ${ENGINE_ENTRY}) at SKILL=` + SKILL); }
     const st = await b.evaluate('JSON.stringify({ready: !!window.READY, err: window.ENGINE_ERROR || null})', 15000).catch(() => '{}');
     const s = JSON.parse(st || '{}'); if (s.ready) break; if (s.err) { b.close(); throw new Error('Engine error: ' + s.err); }
     if (Date.now() - t0 > timeoutMs) { b.close(); throw new Error(`Engine did not become ready in ${timeoutMs / 1000}s (missing: ${missing.join(', ') || 'none'})`); }
@@ -160,7 +165,7 @@ try {
     const probe = await openEngine(chrome, port, missing, qs({ fps, scale: scale ?? .25 })); const info = await probe.evaluate('ENGINE.info()'); probe.close();
     const outW = scale != null ? info.renderWidth : info.width;
     const outH = scale != null ? info.renderHeight : info.height;
-    const cacheKey = computeCacheKey({ fps: info.fps, scale: scale ?? 1, q: q ?? .93, w: outW, h: outH });
+    const cacheKey = computeCacheKey({ fps: info.fps, scale: scale ?? 1, q: q ?? .93, w: outW, h: outH, backend: opt.gpu ? 'gpu' : 'swiftshader' });
     const manifestPath = path.join(BUILD, 'cache_manifest.json');
     let prevManifest = null;
     try { prevManifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')); } catch { }

@@ -375,7 +375,7 @@ def cmd_mix(proj, opt):
     if peak > .98: mix = np.tanh(mix * 1.1) / np.tanh(1.1)
     raw = os.path.join(B, 'mix_raw.wav'); write_wav(raw, mix[:int(dur * SR)])
     out = os.path.join(B, 'mix.wav')
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', raw, '-af', 'loudnorm=I=-14:TP=-1.0:LRA=11', '-ar', str(SR), out], check=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', raw, '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11,alimiter=limit=0.79:level=false', '-ar', str(SR), out], check=True)
     print(f'mix: build/mix.wav ({dur:.2f}s, normalized to -14 LUFS)')
 
 def cmd_encode(proj, opt):
@@ -387,7 +387,7 @@ def cmd_encode(proj, opt):
     cmd = ['ffmpeg', '-v', 'error', '-y', '-framerate', str(rj['fps']), '-i', os.path.join(frames, '%05d.jpg')]
     mix = os.path.join(B, 'mix.wav'); audio = os.path.exists(mix) and not opt.get('no-audio')
     if audio: cmd += ['-i', mix]
-    cmd += ['-c:v', 'libx264', '-preset', opt.get('preset', 'medium'), '-crf', str(opt.get('crf', 18)), '-pix_fmt', 'yuv420p', '-movflags', '+faststart']
+    cmd += ['-vf', 'scale=in_range=pc:out_range=tv,format=yuv420p', '-color_range', 'tv', '-c:v', 'libx264', '-preset', opt.get('preset', 'medium'), '-crf', str(opt.get('crf', 20)), '-movflags', '+faststart']
     if audio: cmd += ['-c:a', 'aac', '-b:a', '192k', '-shortest']
     cmd += [out]; subprocess.run(cmd, check=True)
     print(f'video: {out}  ({rj["width"]}x{rj["height"]} @ {rj["fps"]}fps, {rj["duration"]:.2f}s, audio: {"yes" if audio else "no"})')
