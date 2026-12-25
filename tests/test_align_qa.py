@@ -42,3 +42,7 @@ def test_narrative_director():
     assert direct(segs, "comedy")[("d", 0)] == "tragedy"
     assert all(v in MOODS for v in m.values())
     assert sentence_gap("a knock...", .22, "reveal") > sentence_gap("a knock.", .22) and sentence_gap("x...", .22, "reveal") <= .22 + .6
+
+
+def test_asr_decimal_spacing():
+    assert wer(norm_tokens("A year ago, it was 6.18 percent."), norm_tokens("A year ago, it was 6 .18%.")) == 0.0

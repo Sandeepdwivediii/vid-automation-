@@ -25,7 +25,7 @@
 |---|---|---|---|
 | 1 | delivered 2026-12-25 (Kokoro voice) | emu 69.3 s, unemployment 50.6 s, dyatlov 74.1 s (over the 70 s target), noise-cancel 56.0 s, float-town 49.9 s, halifax 140.1 s | `docs/scripts/batch1_approved.md`; generator `prototypes/batch1.py`; `DELIVERY/batch1/` |
 | voice test | 2026-12-25 | dyatlov (Chatterbox) 62.5 s; float-town (young narrator) 47.9 s, QA pass | `DELIVERY/voice_test/`; the new voice runs slightly faster, so pad pauses to reach 50 s |
-| 2 | scripts awaiting approval | dancing plague, mortgage 7.21%, voynich, GPS, sneeze-freeze (blocky), tunguska (2 min) | facts verified via Wikipedia/FRED 2026-12-25; `SCRIPTS_FOR_APPROVAL.md` |
+| 2 | delivered 2026-12-25 (Chatterbox narrator, all segments Chatterbox, no Kokoro fallback; all QA pass) | dancing plague 57.8 s, mortgage 52.5 s, voynich 65.4 s, GPS 59.1 s, lying-town (blocky; replaced sneeze-freeze before approval) 54.6 s, tunguska 110.1 s | `docs/scripts/batch2_approved.md`; generator `prototypes/batch2.py`; `DELIVERY/batch2/`; mortgage numbers re-computed from `work/data/MORTGAGE30US.csv` with asserts |
 
 ## Backlog (detail)
 - [ ] Blocky camera occlusion: desks block the subject in classroom shots; a held paper prop is not visible.
@@ -40,6 +40,11 @@
 - [ ] Owner visual review screen; Phase 4 research agents; Phase 5 CLI wiring + real data; Phases 6–7.
 
 ## Lessons found by testing
+- Blocky crowds must sit under a shot's `extras.crowd`; a top-level shot `crowd` is silently ignored (batch 1's mayor shots had no crowd). Crowds stand between a front camera and the stage, so podium shots need a raised `raw` camera over their heads.
+- A blocky cast look is fixed per name for the whole video; shot-level `shirt` etc. are ignored. Use a second cast name for a costume change.
+- QA blackdetect flags `space`-sky scenes before their first element animates in. Use `deep` sky or show something from frame 0.
+- Whisper writes decimals as "6 .18%"; segment WER is now computed on the joined ASR text (`studio/align.py`). Delete `build/align.json` to re-check after align changes (it is cached).
+- Chatterbox narration runs ~10% shorter than the word-count estimate: the 2-min script came out at 99 s before pause tuning (sentence_pause .5, segment pause ≥1.0 s).
 - Failure injection: a lease expired during long stages. Fixed with a background Heartbeat thread.
 - Tests: an all-black video passed QA because of the fade allowance. Fixed.
 - Another process rendering from a different project copy (`work\midnight-knock`) slowed renders about 10×. Check for this before benchmarking.

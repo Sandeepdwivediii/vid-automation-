@@ -7,15 +7,16 @@ Local-first studio: 5 original vertical shorts a day (history, business, mystery
 - **Working and verified:**
   - script → narration → word alignment → render (blocky Three.js or motion Canvas2D engine) → mix → MP4 + SRT + QA
   - job queue with crash recovery
-  - 35 pytest tests pass
+  - 36 pytest tests pass
 - **Voice:** a single young male narrator for every channel (Chatterbox, MIT), with genre moods and a per-line narrative director. Brief: `docs/VOICE_DIRECTION.md`.
-- **Batch 1:** 6 videos delivered in `DELIVERY/batch1/`.
+- **Batch 1:** 6 videos delivered in `DELIVERY/batch1/` (Kokoro voice).
+- **Batch 2:** 6 videos delivered in `DELIVERY/batch2/` (Chatterbox narrator), all QA pass.
 - **Voice A/B test files:** `DELIVERY/voice_test/`.
 - **Partial:** analytics (synthetic data only).
 - **Not built:** research agents (Phase 4), dashboard (Phase 6), 7-day capacity run (Phase 7).
 
 ## Active task / next steps
-1. **Batch 2 scripts in `SCRIPTS_FOR_APPROVAL.md` are waiting on owner approval.** On "approve", follow `docs/WORKFLOW.md`.
+1. **No batch pending.** On "start", write batch 3 per `docs/WORKFLOW.md` (avoid topics in `docs/scripts/`).
 2. Owner to listen to `DELIVERY/voice_test/` and give feedback on the voice.
 3. Backlog (only when asked): `docs/PROGRESS_LOG.md`.
 

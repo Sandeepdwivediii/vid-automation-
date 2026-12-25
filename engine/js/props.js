@@ -34,6 +34,9 @@ export const PROPS = {
   podium() { const l = new THREE.Group(); const wm = M('#a0623a'); box(2.6, 2.8, 1.1, wm, 0, 1.4, 0, l); const tp = box(2.9, .18, 1.5, wm, 0, 2.9, -.1, l); tp.rotation.x = -.18; return { obj: l }; },
   bed(o = {}) { const g = new THREE.Group(); box(3.6, 1.2, 6.6, M('#a0623a'), 0, .6, 0, g); box(3.4, .5, 6.2, M('#ffffff'), 0, 1.45, 0, g); const bl = rb(3.6, .3, 4.0, .12, M(o.color || '#3a5fd8')); bl.position.set(0, 1.78, 1.0); g.add(bl); return { obj: g }; },
   tree(o = {}) { const g = new THREE.Group(); cyl(.3, .4, 2.4, M('#6b4425'), 0, 1.2, 0, g, 8); for (let i = 0; i < 4; i++) sph(1.4, M(o.color || '#3f9e3a', { flatShading: true }), (i % 2 - .5) * 1.2, 3.6 + (i >> 1) * .9, (i % 3 - 1) * .6, g, 8); return { obj: g }; },
+  clocktower(o = {}) { const g = new THREE.Group(); const wm = M(o.color || '#c9a27a'); box(3, 12, 3, wm, 0, 6, 0, g); box(3.4, .4, 3.4, M('#8a5a3a'), 0, 12.2, 0, g); cyl(.01, 2.5, 3.2, M(o.roof || '#4a6fa5'), 0, 14, 0, g, 4);
+    const face = textPlane(2.4, 2.4, (c, w, h) => { const r = w * .46; c.fillStyle = '#fbf6ea'; c.beginPath(); c.arc(w / 2, h / 2, r, 0, 7); c.fill(); c.lineWidth = w * .04; c.strokeStyle = '#3a2a1a'; c.stroke(); c.lineCap = 'round'; c.beginPath(); c.moveTo(w / 2, h / 2); c.lineTo(w / 2, h / 2 - r * .75); c.moveTo(w / 2, h / 2); c.lineTo(w / 2 + r * .5, h / 2); c.stroke(); });
+    face.position.set(0, 10.4, 1.52); g.add(face); return { obj: g }; },
   rock() { const g = new THREE.Group(); const s = sph(1, M('#8d9097', { flatShading: true }), 0, .5, 0, g, 6); s.scale.set(1.2, .7, 1); return { obj: g }; },
   sword() { const g = new THREE.Group(); box(.12, 2.0, .04, M('#d9dde2', { metalness: .9, roughness: .2 }), 0, 1.2, 0, g); box(.6, .1, .12, M('#f2c230', { metalness: .7 }), 0, .2, 0, g); cyl(.06, .06, .4, M('#5a3216'), 0, 0, 0, g, 8); return { obj: g, hold: { pos: [0, -.1, .2], rot: [-1.57, 0, 0] } }; },
 };

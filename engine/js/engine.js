@@ -165,7 +165,7 @@ function makePlans() {
       const a = A.a; const f = a.face ?? (A.spotYaw != null ? A.spotYaw : 'front');
       A.yaw = faceYaw(f, A.pos, sh, A.yaw);
       // timeline events
-      A.moves = []; A.turns = []; A.acts = []; A.exprs = [{ t: -1, e: a.expr || A.c.spec.expr || 'smile' }]; A.bases = [{ t: -1, b: A.base, o: A.baseOpts }]; A.vis = [];
+      A.moves = []; A.turns = []; A.acts = []; A.exprs = [{ t: -1, e: a.expr || A.c.spec.expr || 'smile' }]; A.bases = [{ t: -1, b: A.base, o: A.baseOpts }]; A.vis = []; A.grows = [];
       let cur = A.pos.clone(), curYaw = A.yaw;
       const list = (a.do || []).map(d => ({ ...d, name: d.do || d.a || d.action }));
       list.forEach(d => d._t = T(d.at, sh));
@@ -185,6 +185,7 @@ function makePlans() {
         if (['sit', 'stand', 'lie', 'idle', 'float'].includes(n)) { A.bases.push({ t: t0, b: n === 'stand' ? 'idle' : n, o: { seat: d.seat ?? A.baseOpts.seat, bed: d.bed ?? A.baseOpts.bed, recline: d.recline, height: d.height, t0 } }); continue; }
         if (n === 'appear' || n === 'vanish' || n === 'hide' || n === 'show') { A.vis.push({ t: t0, on: n === 'appear' || n === 'show', pop: n === 'appear' || n === 'vanish' }); continue; }
         if (n === 'expr') { A.exprs.push({ t: t0, e: d.face || d.expr || 'smile' }); continue; }
+        if (n === 'grow') { A.grows.push({ t0, dur: d.dur ?? .45, to: d.to ?? d.scale ?? 1.2, sfx: d.sfx, gain: d.gain }); continue; }
         if (!ACTIONS[n]) { warn(`unknown action "${n}" for ${name} in shot ${sh.si + 1}`); continue; }
         const defDur = { clap: 1.0, wave: 1.2, bow: .6, jump: .55, slam: .5, shrug: .8, yawn: 1.4, fall: .6, faint: .7, spin: .6, nod: .6, headshake: .7, stretch: 1.2, talk: 1.5 }[n] ?? 1.0;
         A.acts.push({ n, t0, dur: D(d, sh, t0, defDur), p: d, fade: d.fade ?? (['fall', 'faint', 'spin', 'jump'].includes(n) ? .02 : .12), hold: !!d.hold });
@@ -262,7 +263,8 @@ function evalActor(A, t, sh) {
   if (sh.fx.some(f => f.say != null && (f.on === A.c.name) && t >= f._t && t <= f._t + (f.dur ?? 1.4))) talk = true;
   // visibility pop
   let vis = !(A.a.hidden || (A.vis.length && A.vis[0].on)), sc = 1; for (const v of A.vis) if (t >= v.t) { vis = v.on; if (v.pop) { const k = clamp((t - v.t) / .22); if (v.on) sc = Math.max(.001, E.back(k)); else if (k < 1) { vis = true; sc = Math.max(.001, 1 - E.in(k)); } } }
-  P.scale = sc;
+  let gs = A.a.scale ?? A.c.spec?.scale ?? 1; for (const g of A.grows) { if (t < g.t0) break; gs = lerp(gs, g.to, E.back(clamp((t - g.t0) / Math.max(.01, g.dur)))); }
+  P.scale = sc * gs;
   applyPose(c, P);
   c.root.position.copy(pos); c.root.rotation.set(0, deg(yaw), 0); c.root.visible = vis;
   // face
@@ -522,6 +524,7 @@ function events() {
         if (a.p.sfx && !['clap', 'slam', 'jump', 'fall', 'faint', 'spin'].includes(a.n)) add(a.t0, a.p.sfx, g, a.n);
       }
       for (const v of A.vis) if (v.pop) add(v.t, v.on ? 'pop' : 'poof', .8, 'appear');
+      for (const g of A.grows) if (g.sfx !== false) add(g.t0, g.sfx || 'boing', g.gain ?? .7, 'grow');
       for (const m of A.moves) if (m.kind === 'slide') add(m.t0, 'whoosh', .6, 'slide');
     }
     if (sh.crowd) for (const a of sh.crowd.acts) { if (a.n === 'clap' && a.p.sfx !== false) add(a.t0, a.p.sfx || 'applause', a.p.gain ?? 1, 'crowd clap'); if (a.n === 'cheer' && a.p.sfx !== false) add(a.t0, a.p.sfx || 'applause', .8, 'crowd cheer'); if (a.p.sfx && !['clap', 'cheer'].includes(a.n)) add(a.t0, a.p.sfx, a.p.gain ?? 1, 'crowd'); }

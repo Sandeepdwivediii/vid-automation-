@@ -26,6 +26,7 @@ def norm_tokens(text: str) -> list[str]:
     """Normalise for comparison: lowercase, strip punctuation, spell out integers (both script and ASR)."""
     out = []
     text = re.sub(r"([a-z])\.([a-z])\.?", r"", text.lower().replace("’", "'"))  # u.s. -> us
+    text = re.sub(r"(\d) \.(\d)", r"\1.\2", text)  # ASR spacing artefact: "6 .18%" -> "6.18%"
     for tok in re.findall(r"[\w'%$.,-]+", text):
         tok = tok.strip(".,-'")
         if not tok: continue
@@ -103,5 +104,6 @@ def align_segments(proj: Path, seg_timing: dict) -> dict:
         for i in range(1, len(res)):  # monotonic
             if res[i]["start"] < res[i - 1]["start"]: res[i]["start"] = res[i - 1]["start"]
         words_out += res
-        seg_out.append({"id": s["id"], "wer": wer(ref_tokens, hyp_tokens), "matched": f"{len(times)}/{n}", "asr": " ".join(w.word.strip() for w in asr)})
+        asr_text = " ".join(w.word.strip() for w in asr)  # WER on the joined text so split tokens ("6" ".18%") normalise together
+        seg_out.append({"id": s["id"], "wer": wer(ref_tokens, norm_tokens(asr_text)), "matched": f"{len(times)}/{n}", "asr": " ".join(w.word.strip() for w in asr)})
     return {"words": words_out, "segments": seg_out, "aligner": "faster-whisper base.en int8"}
