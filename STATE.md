@@ -16,8 +16,8 @@ Phase 4: research providers + topic ranking + scriptwriter (needs local LLM deci
 | 1 Prototypes | PARTIALLY IMPLEMENTED (awaiting owner approval) | 6 MP4s in `work/proto/*/out/`, scripts in `prototypes/`, table in BASELINE_REPORT |
 | 2 Foundation | VERIFIED (core) | 27 pytest pass; real kill/resume of a queued job → REVIEW (tests/manual_restart_recovery.py); duplicate plan → 0 new jobs |
 | 3 Production | NOT STARTED | — |
-| 4 Intelligence | NOT STARTED | — |
-| 5 Feedback | NOT STARTED | — |
+| 4 Intelligence | NOT STARTED (ranking function exists in analytics.py) | blocked on runtime LLM decision for scriptwriter; research providers not built |
+| 5 Feedback | PARTIALLY IMPLEMENTED | `studio/analytics.py`: import/quarantine/idempotency, weekly report, retention→scene map, versioned strategy + rollback, strategy-aware ranking; 7 tests on SYNTHETIC fixture. Real-data validation BLOCKED (no owner export yet). No CLI wiring / report rendering yet |
 | 6 Operations | NOT STARTED | — |
 | 7 Capacity | NOT STARTED | — |
 
