@@ -5,7 +5,9 @@
   "history/documentary": "long_history",
   "mystery": "mystery",
   "engineering": "engineering",
-  "*/what_if": "what_if"
+  "*/what_if": "what_if",
+  "business": "engineering",
+  "roblox": "roblox_story"
  },
  "profiles": {
   "mystery": {
@@ -202,6 +204,41 @@
     0.7,
     0.58
    ]
+  },
+  "roblox_story": {
+   "label": "Roblox 'In this town': youthful, fast, crisp, casual, slightly deadpan first-person creator voice (researched viral style; PlotBlox-style method)",
+   "engine": "kokoro_rate",
+   "kokoro_voice": "am_adam",
+   "kokoro_speed": 0.79,
+   "accel": 1.4,
+   "residual_pitch": 0.0,
+   "_selection": "A/B 2026-12-25 (DELIVERY/voice_profiles/ROBLOX_AB.md): 1.30x 159 Hz, 1.35x 164 Hz, 1.40x 171 Hz / 194 wpm / WER .03 -> 1.40x chosen; acceleration alone reaches the pitch target, so no extra pitch shift",
+   "wpm": [
+    185,
+    220
+   ],
+   "f0": [
+    170,
+    213
+   ],
+   "sentence_pause": 0.26,
+   "reveal_gap": 0.22,
+   "pause_floor": 0.15,
+   "pause_cap": 0.45,
+   "mood_speed": {
+    "hook": 1.0,
+    "reveal": 0.93,
+    "horror": 0.95,
+    "mystery": 0.97,
+    "suspense": 0.96,
+    "thriller": 1.06,
+    "comedy": 1.02,
+    "emotional": 0.96,
+    "tragedy": 0.94,
+    "adventure": 1.04,
+    "excited": 1.04
+   },
+   "dialogue": "same narrator (no pitch change)"
   }
  }
 }

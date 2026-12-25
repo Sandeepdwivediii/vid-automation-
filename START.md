@@ -27,7 +27,7 @@ Never read the repo recursively, or `output/`, `work/`, `DELIVERY/` or vendor co
 
 ## Active task / next steps
 1. **No batch pending.** On "start", write batch 3 per `docs/WORKFLOW.md`.
-2. **Owner to listen to `DELIVERY/voice_profiles/` (one sample per narrator profile + METRICS.md) and approve or adjust** before batch 3 uses them. Business and blocky comedy have no profile yet (owner choice).
+2. **Owner to listen to `DELIVERY/voice_profiles/` (one sample per profile + METRICS.md; Roblox A/B in ROBLOX_AB.md) and approve or adjust** before batch 3 uses them. All 6 niches are mapped (business → engineering, roblox → roblox_story).
 3. Owner feedback on batch 2.
 
 ## Critical constraints

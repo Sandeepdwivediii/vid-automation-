@@ -58,6 +58,7 @@ class Segment(Strict):
     pause: float = Field(0.3, ge=0, le=5)
     speed: Optional[float] = Field(None, ge=.5, le=2)   # per-line pacing override (e.g. slower on suspense beats)
     mood: Optional[Mood] = None  # delivery for this line (chatterbox); omitted = narrative director decides
+    speaker: Optional[str] = None  # who speaks the quoted dialogue in this line (key of voice.characters)
     claims: list[str] = []
     scene: Optional[dict[str, Any]] = None
 
@@ -72,6 +73,7 @@ class Voice(Strict):
     ref: Optional[str] = None                               # chatterbox voice reference wav (repo-relative)
     default_mood: Mood = "conversational"   # the GENRE of the video (horror/mystery/thriller/emotional/comedy/adventure/tragedy/conversational)
     fallback_id: str = "am_michael"                         # kokoro voice used if a chatterbox sentence fails verification
+    characters: Optional[dict[str, dict[str, float]]] = None  # dialogue shading per speaker, e.g. {"mayor": {"pitch": -1.2, "ex": .05}}
     profile: Optional[str] = None                           # category narrator profile (channels/voice_profiles.json) or "auto"; None = legacy single narrator
 
 

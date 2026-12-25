@@ -14,7 +14,7 @@ def test_auto_profile_by_category():
     assert auto_profile("mystery") == "mystery" and auto_profile("engineering") == "engineering"
     assert auto_profile("history") == "short_history" and auto_profile("history", "documentary") == "long_history"
     assert auto_profile("mystery", "what_if") == "what_if" and auto_profile("engineering", "what_if") == "what_if"
-    assert auto_profile("business") is None and auto_profile("roblox") is None
+    assert auto_profile("business") == "engineering" and auto_profile("roblox") == "roblox_story"
 
 
 def test_resolve_keeps_explicit_values_and_legacy():
@@ -31,7 +31,8 @@ def test_profiles_reflect_brief():
     assert P["mystery"]["wpm"] == [145, 165] and P["engineering"]["wpm"] == [165, 185] and P["short_history"]["wpm"] == [155, 175]
     assert P["long_history"]["wpm"] == [130, 155] and P["what_if"]["wpm"] == [165, 185]
     assert P["long_history"]["pause_floor"] > P["engineering"]["pause_floor"]          # longer pauses for documentary
-    for p in P.values(): assert len(p["arc"]) == 9 and all(0 <= a <= 1 for a in p["arc"])
+    for p in P.values():
+        if p.get("engine") != "kokoro_rate": assert len(p["arc"]) == 9 and all(0 <= a <= 1 for a in p["arc"])
 
 
 def test_direction_is_bounded_and_follows_mood():
@@ -70,3 +71,38 @@ def test_voice_measurements():
     assert clipping(np.array([0, 1.0, -1.0, .5], np.float32)) == 2
     y = np.concatenate([x, np.zeros(sr, np.float32), x])
     assert long_silences(y, sr, [(0, 3.0)]) and not long_silences(y, sr, [(0, .9), (2.1, 3.0)])
+
+
+def test_dialogue_shading_and_punchline_beat_chatterbox_profiles():
+    from studio.voice import item_gap
+    segs = [{"id": "n1", "text": "It began on a quiet street."}, {"id": "n2", "text": "\"I love broccoli.\" He grew an inch."},
+            {"id": "n3", "text": "And the mayor said: \"Don't worry, this will be short.\"", "speaker": "mayor"}, {"id": "n4", "text": "And the speech? Still going."}]
+    v = resolve_voice({"profile": "auto", "default_mood": "mystery", "characters": {"mayor": {"pitch": -1.2}}}, "mystery")
+    items, prof = plan_items(segs, v)
+    dl = [it for it in items if it["dialogue"]]
+    assert [it["text"] for it in dl] == ['"I love broccoli."', "\"Don't worry, this will be short.\""]
+    narr = next(it for it in items if it["seg"] == "n3" and not it["dialogue"])
+    assert dl[1]["pitch"] < narr["pitch"]
+    assert item_gap(narr, dl[1], .24, .3) == .12 and item_gap(dl[0], items[2], .24, .3) > .12
+    assert [it["text"] for it in items if it["seg"] == "n4"] == ["And the speech?", "Still going."]
+
+
+def test_roblox_profile_is_accelerated_kokoro_adam():
+    P = load_profiles()["profiles"]["roblox_story"]
+    assert P["engine"] == "kokoro_rate" and P["kokoro_voice"] == "am_adam" and 1.3 <= P["accel"] <= 1.4 and P["residual_pitch"] == 0
+    v = resolve_voice({"provider": "chatterbox", "profile": "auto", "default_mood": "comedy"}, "roblox")
+    assert v["profile"] == "roblox_story" and v["ref"] is None and v["sentence_pause"] == P["sentence_pause"]
+    for p in [n for n, q in load_profiles()["profiles"].items() if n != "roblox_story"]: assert load_profiles()["profiles"][p].get("ref")  # other five unchanged
+
+
+def test_roblox_narration_hits_pitch_and_pace(tmp_path):
+    from studio.voice import narrate
+    P = load_profiles()["profiles"]["roblox_story"]
+    v = resolve_voice({"provider": "chatterbox", "profile": "auto", "default_mood": "comedy"}, "roblox")
+    segs = [{"id": "n1", "text": "In this town, every time you tell a lie, you grow. Just a little.", "pause": .4},
+            {"id": "n2", "text": "Max was the shortest kid in town. Too short for the roller coaster. Again.", "pause": 1.1}]
+    tm = narrate(segs, v, tmp_path)
+    assert tm["provider"] == "kokoro_rate" and P["f0"][0] - 8 <= tm["voice_metrics"]["f0_median_hz"] <= P["f0"][1]
+    assert P["wpm"][0] - 10 <= tm["expressive"]["pace"]["wpm"] <= P["wpm"][1] + 25
+    assert tm["segments"][1]["start"] - tm["segments"][0]["end"] <= P["pause_cap"] + 1e-6           # no long pauses
+    again = narrate(segs, v, tmp_path); assert again["expressive"]["synthesized"] == 0               # cached

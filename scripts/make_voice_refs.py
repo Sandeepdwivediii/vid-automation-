@@ -17,6 +17,7 @@ cfg = json.loads((ROOT / "channels" / "voice_profiles.json").read_text(encoding=
 k = KokoroVoice()._k; force = "--force" in sys.argv
 print(f"{'profile':14} {'F0 Hz':>6} {'centroid':>8}  ref")
 for name, p in cfg.items():
+    if p.get("engine") == "kokoro_rate": continue  # Kokoro voice used directly (no clone reference)
     out = ROOT / p["ref"]
     if force or not out.exists():
         style = sum(w * k.get_voice_style(v) for v, w in p["blend"].items())

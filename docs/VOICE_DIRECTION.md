@@ -9,9 +9,13 @@ Selected automatically from the script's channel and format when `voice.profile`
 | `engineering` | engineering channel | confident 22–30, medium, crisp | curious, authoritative, enthusiastic friend-explainer | 165–185 | minimal (.16 s) |
 | `short_history` | history shorts | warm, moderately deep 25–35, slightly cinematic | intriguing, immersive, expressive, not over-dramatic | 155–175 | strategic (.24 s, +.25 before reveals) |
 | `long_history` | history `format: documentary` | mature 30–45, rich, warm, medium-low, controlled resonance | authoritative, thoughtful documentary | 130–155 | natural, longer (.38 s; ≥ .6 s between segments) |
+| `roblox_story` | roblox channel ("In this town") | Kokoro `am_adam` accelerated ×1.40, pitch rising naturally (≈170 Hz): youthful, fast, crisp, casual, slightly deadpan | first-person creator; quick transitions; same narrator for dialogue | 185–220 | short (≤ .45 s between lines) |
 | `what_if` | any channel with `format: what_if` | youthful 20–28, medium, smooth and crisp | curious, energetic, increasingly suspenseful | 165–185 | brief (.18 s) |
 
-Business and the blocky comedy channel were not in the brief: they stay on the original narrator until the owner assigns a profile.
+Business uses the `engineering` profile (clear, confident explainer with number emphasis). Roblox uses `roblox_story`.
+
+### Roblox voice (owner brief + researched PlotBlox method)
+Kokoro `am_adam` is generated slightly slow (speed .79 × per-mood factor), then accelerated ×1.40 with `asetrate` so pitch rises naturally (no pitch preservation, no extra pitch shift). A/B at 1.30/1.35/1.40× (`DELIVERY/voice_profiles/ROBLOX_AB.md`): only 1.40× reached the 170–213 Hz target (171 Hz, 194 wpm, WER .03); the PlotBlox example sample measures 174 Hz at ~290 wpm. Scene adaptation: per-mood Kokoro speed (reveal .93, horror .95, thriller 1.06, comedy 1.02) and pause shaping; Kokoro has no emotion control, so the voice stays deliberately deadpan. Engine: `engine: kokoro_rate` in `channels/voice_profiles.json`; A/B tool `scripts/roblox_voice_test.py`.
 
 ### Mapping the owner's TTS table to Chatterbox (local, MIT)
 | owner setting | Chatterbox implementation |

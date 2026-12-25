@@ -34,9 +34,18 @@ def pause_floor(base: dict) -> float:
     return float(load_profiles()["profiles"][name].get("pause_floor", 0)) if name else 0.0
 
 
+def pause_cap(base: dict) -> float:
+    """Profile maximum between segments (e.g. the fast Roblox voice avoids long pauses)."""
+    v = base.get("voice", {})
+    if not v.get("profile"): return 1e9
+    from .voice import load_profiles, resolve_voice
+    name = resolve_voice(v, base.get("channel"), base.get("format")).get("profile")
+    return float(load_profiles()["profiles"][name].get("pause_cap", 1e9)) if name else 1e9
+
+
 def _gap_total(base: dict, delta: float) -> float:
-    fl = pause_floor(base)
-    return sum(max(fl, _clamp(s.get("pause", .3) + delta, s.get("pause", .3))) for s in base["segments"][:-1])
+    fl, cap = pause_floor(base), pause_cap(base)
+    return sum(min(cap, max(fl, _clamp(s.get("pause", .3) + delta, s.get("pause", .3)))) for s in base["segments"][:-1])
 
 
 def _sentence_joins(base: dict) -> int:

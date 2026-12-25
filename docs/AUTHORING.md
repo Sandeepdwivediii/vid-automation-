@@ -17,7 +17,7 @@ Copy `prototypes/batch2.py` as the template (helpers `voice()`, `seg()`, `WIKI()
 | what if | `"format": "what_if"` on any channel → the `what_if` narrator. Label hypotheticals on screen (`label kind: hypothesis`) and in the narration ("What if…", "would"). |
 | long video | `"format": "documentary"`, `"output": {"width": 1920, "height": 1080}`, `story: {width 1920, height 1080}`, captions `{"y": .86, "size": 50, "maxW": .7}`, brand `{x: .03, y: .06}` |
 
-**Length (profile pace sets it):** for a 55–60 s short write mystery ~135–150 words, short history ~145–160, engineering / what if ~155–170. Long history (130–155 wpm, longer pauses) needs ~270–290 words for 2:00. The tuner then adds or removes pauses only (≤ ~0.9 s per gap), never words.
+**Length (profile pace sets it):** for a 55–60 s short write roblox ~175–195 words (fast voice, short pauses), mystery ~135–150 words, short history ~145–160, engineering / what if ~155–170. Long history (130–155 wpm, longer pauses) needs ~270–290 words for 2:00. The tuner then adds or removes pauses only (≤ ~0.9 s per gap), never words.
 
 ## Motion engine (4 channels)
 A segment with `"scene"` starts a scene that lasts until the next scene. `scene = {source?, transition: fade|cut|wipe|zoom|flash, camera: {zoom: [a, b], pan: [[x, y], [x, y]], shake}, layers: [...], sfx: [{at, name}]}`.

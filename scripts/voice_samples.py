@@ -23,6 +23,8 @@ SAMPLES = {
                    "Within days, more than thirty people had joined her.", "It backfired. The council banned public dancing, and the dancers were sent to the shrine of Saint Vitus."]),
  "long_history": ("history", "mystery", ["On the morning of June 30th, 1908, something exploded in the sky over Central Siberia.", "Witnesses described an object brighter, and larger, than the Sun.", "Then came the blast.",
                   "In the forest below, several million trees were flattened, across more than two thousand one hundred square kilometres."]),
+ "roblox_story": ("roblox", "comedy", ["In this town, every time you tell a lie, you grow. Just a little.", "Max was the shortest kid in town. Too short for the roller coaster. Again.",
+                  "So Max had an idea.", "\"I love broccoli.\" He grew an inch.", "But he forgot one thing... everyone had seen him do it.", "He's now taller than the clock tower. And the speech? Still going."]),
  "what_if": ("mystery", "mystery", ["What if the Moon disappeared tonight?", "At first, you might not notice much. The night would just be darker.",
              "But the oceans would. The Moon does most of the work of pulling the tides. Without it, the Sun alone would still make tides... just much smaller ones.", "And that's only the beginning."]),
 }
@@ -39,7 +41,7 @@ for name in (sys.argv[1:] or list(SAMPLES)):
     r = run([tool("ffmpeg"), "-v", "error", "-y", "-i", str(work / "audio" / "vo.wav"), "-af", FX["studio"] + ",loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", "48000", str(dst)], timeout=300)
     if r.returncode: raise SystemExit(r.stderr)
     x, sr = _read(dst); ex = tm["expressive"]; pace = ex.get("pace", {})
-    rows.append(f"| {name} | {f0_median(x, sr)} | {centroid(x, sr):.0f} | {pace.get('wpm')} ({pace.get('wpm_target')}) | {pace.get('tempo_scale')} | {ex['items']}/{ex['sentences']} | {len(ex['kokoro_fallback'])} | {tm['total']:.1f}s |")
+    rows.append(f"| {name} | {f0_median(x, sr)} | {centroid(x, sr):.0f} | {pace.get('wpm')} ({pace.get('wpm_target')}) | {pace.get('tempo_scale', ex.get('accel'))} | {ex.get('items', '-')}/{ex.get('sentences', '-')} | {len(ex['kokoro_fallback'])} | {tm['total']:.1f}s |")
     print(rows[-1], flush=True)
 md = ["# Narrator profile samples (listen and approve)", "", "Files: `DELIVERY/voice_profiles/<profile>.wav` (studio FX, -14 LUFS). What If uses a demo text (voice test only).", "",
       "| profile | F0 Hz | centroid Hz | wpm (target) | tempo scale | sections/sentences | Kokoro fallback | length |", "|---|---|---|---|---|---|---|---|"] + rows
