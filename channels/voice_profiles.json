@@ -7,7 +7,8 @@
   "engineering": "engineering",
   "*/what_if": "what_if",
   "business": "engineering",
-  "roblox": "roblox_story"
+  "roblox": "roblox_story",
+  "horror": "hindi_storyteller"
  },
  "profiles": {
   "mystery": {
@@ -205,6 +206,45 @@
     0.58
    ]
   },
+  "horror_story": {
+   "label": "Horror / thriller fiction: third-person storyteller 25-35, low, slightly breathy, controlled; calm dread that tightens toward the twist, quiet chilling last line",
+   "ref": "assets/voices/profile_horror_story_ref.wav",
+   "blend": {
+    "am_onyx": 0.4,
+    "am_puck": 0.35,
+    "am_echo": 0.25
+   },
+   "ref_text": "She told herself it was the wind. It was always the wind. But the knocking came again, three slow taps, from inside the closet. And this time... it knew her name.",
+   "kokoro_fallback": "am_onyx",
+   "wpm": [
+    140,
+    160
+   ],
+   "temperature": 0.8,
+   "exaggeration": 0.62,
+   "ex_arc": 0.2,
+   "cfg": 0.38,
+   "tempo": 0.94,
+   "tempo_arc": 0.05,
+   "pitch": -1.0,
+   "pitch_arc": 0.5,
+   "dark_pitch": -0.6,
+   "sentence_pause": 0.32,
+   "reveal_gap": 0.45,
+   "pause_floor": 0.35,
+   "sections": true,
+   "arc": [
+    0.55,
+    0.35,
+    0.42,
+    0.5,
+    0.58,
+    0.62,
+    0.72,
+    0.9,
+    0.5
+   ]
+  },
   "roblox_story": {
    "label": "Roblox 'In this town': youthful, fast, crisp, casual, slightly deadpan first-person creator voice (researched viral style; PlotBlox-style method)",
    "engine": "kokoro_rate",
@@ -229,6 +269,7 @@
     "hook": 1.0,
     "reveal": 0.93,
     "horror": 0.95,
+    "whisper": 0.87,
     "mystery": 0.97,
     "suspense": 0.96,
     "thriller": 1.06,
@@ -239,6 +280,70 @@
     "excited": 1.04
    },
    "dialogue": "same narrator (no pitch change)"
+  },
+  "hindi_storyteller": {
+   "label": "Hindi Cinematic Storyteller (Writes / yt_2 only; owner spec references/writes-voice-profile.md): male 25-32, neutral North Indian Hindi, warm, slightly deep, rich, expressive; a real person telling a story to a friend; controlled, situation-dependent energy, never overacted",
+   "language": "hi",
+   "kokoro_lang": "hi",
+   "ref": "assets/voices/profile_hindi_storyteller_ref.wav",
+   "blend": {
+    "hm_omega": 0.6,
+    "hm_psi": 0.4
+   },
+   "ref_text": "सोचो... रात के करीब दो बजे हैं। चारों तरफ़ सन्नाटा है। तुम अपने कमरे में अकेले बैठे हो। तभी अचानक... दरवाज़े पर दस्तक होती है। तुम उठते हो, दरवाज़ा खोलते हो... लेकिन बाहर कोई नहीं है।",
+   "kokoro_fallback": "hm_omega",
+   "_pace": "owner spec: normal 135-155 wpm, suspense 105-125, high energy 155-175, emotional 110-130 (starting ranges). mood_tempo scales each scene type against normal narration; wpm = whole-story window after that (suspense-heavy stories sit lower).",
+   "wpm": [
+    120,
+    150
+   ],
+   "mood_tempo": {
+    "hook": 1.0,
+    "conversational": 1.0,
+    "neutral": 1.0,
+    "mystery": 0.92,
+    "horror": 0.86,
+    "suspense": 0.86,
+    "reveal": 0.9,
+    "whisper": 0.88,
+    "thriller": 1.1,
+    "adventure": 1.1,
+    "excited": 1.1,
+    "comedy": 1.04,
+    "playful": 1.04,
+    "emotional": 0.87,
+    "tragedy": 0.86,
+    "sad": 0.86,
+    "calm": 0.95
+   },
+   "temperature": 0.78,
+   "exaggeration": 0.55,
+   "ex_arc": 0.15,
+   "cfg": 0.45,
+   "tempo": 1.0,
+   "tempo_arc": 0.04,
+   "pitch": -0.5,
+   "pitch_arc": 0.45,
+   "dark_pitch": -0.4,
+   "sentence_pause": 0.3,
+   "reveal_gap": 0.45,
+   "pause_floor": 0.3,
+   "sections": true,
+   "asr_max_wer": 0.3,
+   "arc": [
+    0.6,
+    0.38,
+    0.45,
+    0.52,
+    0.58,
+    0.62,
+    0.7,
+    0.82,
+    0.5
+   ],
+   "min_words": 4,
+   "max_sec_per_word": 0.9,
+   "_asr": "Hindi takes are scored with folded character error rate (studio/align.py hi_cer), limit .3; takes longer than words x .9 s + 1.2 s are rejected (multilingual model can babble on short fragments); fragments under 4 words are merged into the next sentence."
   }
  }
 }

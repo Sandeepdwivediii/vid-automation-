@@ -91,16 +91,18 @@ MOODS = {
     "comedy":         dict(ex=.7, cfg=.5, tempo=1.03, pitch=.3),     # playful, lively, comic timing
     "adventure":      dict(ex=.75, cfg=.5, tempo=1.04, pitch=.2),    # excited, confident, anticipation
     "tragedy":        dict(ex=.45, cfg=.35, tempo=.94, pitch=-.4),   # soft, reflective, restrained
+    "whisper":        dict(ex=.35, cfg=.4, tempo=.9, pitch=-.3),     # explicit segment mood only: calm take, then whisperize() (D-025)
     # legacy names (batch 1/2 scripts)
     "neutral":  dict(ex=.5, cfg=.5, tempo=1.0, pitch=0), "calm": dict(ex=.4, cfg=.5, tempo=.98, pitch=0),
     "suspense": dict(ex=.65, cfg=.3, tempo=.97, pitch=-.3), "excited": dict(ex=.75, cfg=.5, tempo=1.05, pitch=0),
     "sad":      dict(ex=.45, cfg=.35, tempo=.95, pitch=-.3), "playful": dict(ex=.7, cfg=.45, tempo=1.02, pitch=.2)}
 DARK = re.compile(r"\b(died|dead|death|deaths|killed|kill|bodies|body|blood|corpse|missing|vanished|disappeared|scream\w*|never (?:seen|found|came back))\b", re.I)
+DARK_HI = re.compile(r"(मौत|मर गय|मरी हुई|मरा हुआ|लाश|खून|ख़ून|गायब|ग़ायब|चीख|कत्ल|क़त्ल|हत्या|भूत|आत्मा|कभी नहीं लौट)")
 URGENT_GENRES = {"thriller", "horror", "adventure"}
 
 
 def split_sentences(text: str) -> list[str]:
-    return [x for x in re.split(r"(?<=[.!?…])\s+(?=[A-Z0-9\"'])", text.strip()) if x.strip()]
+    return [x for x in re.split(r"(?<=[.!?…।])\s+(?=[A-Z0-9\"'ऀ-ॿ])", text.strip()) if x.strip()]
 
 
 def infer_mood(sentence: str, default: str) -> str:
@@ -122,7 +124,7 @@ def direct(segments: list[dict], genre: str) -> dict:
         elif n == 0: m = "hook"
         elif last or prev.endswith(("...", "…")):  # payoff after a suspense beat, and the closing twist
             m = "comedy" if genre in ("comedy", "playful") and not DARK.search(t) else "reveal"
-        elif DARK.search(t): m = "horror" if genre in ("horror", "mystery", "suspense", "thriller") else "tragedy"
+        elif DARK.search(t) or DARK_HI.search(t): m = "horror" if genre in ("horror", "mystery", "suspense", "thriller") else "tragedy"
         elif t.endswith("!"): m = genre if genre in URGENT_GENRES | {"comedy"} else "excited"
         elif t.endswith("?"): m = "mystery" if genre not in ("comedy", "playful") else genre
         else: m = genre
@@ -156,6 +158,38 @@ def trim_energy(x: np.ndarray, sr: int, floor_db: float = -40, rel_db: float = 3
     return y
 
 
+def whisperize(x: np.ndarray, sr: int, lifter: int = 34, seed: int = 1) -> np.ndarray:
+    """Whisper the narrator's own voice (D-025): keep the cepstrally smoothed spectral envelope (words + timbre),
+    replace the excitation with noise (no pitch), cut the lows, lift the highs a little. Loudness-matched to the input
+    (x .8) so ducking and audio QA treat it as speech. Pure numpy, deterministic per seed."""
+    n, hop = 512, 128; w = np.hanning(n).astype(np.float32); pad = np.pad(x.astype(np.float32), (n, n))
+    idx = np.arange(0, len(pad) - n, hop)[:, None] + np.arange(n)
+    S = np.fft.rfft(pad[idx] * w, axis=1)
+    cep = np.fft.irfft(np.log(np.abs(S) + 1e-7), n, axis=1); cep[:, lifter:n - lifter] = 0
+    env = np.exp(np.fft.rfft(cep, axis=1).real)
+    ph = np.exp(2j * np.pi * np.random.default_rng(seed).random(env.shape))
+    f = np.fft.rfftfreq(n, 1 / sr); tone = np.clip(f / 300, 0, 1) ** 2 * np.clip(f / 1000, 1, 6) ** .35
+    Y = np.fft.irfft(env * ph * tone, n, axis=1) * w
+    y = np.zeros(len(pad), np.float32); norm = np.zeros(len(pad), np.float32)
+    for k, i in enumerate(idx[:, 0]): y[i:i + n] += Y[k]; norm[i:i + n] += w ** 2
+    y = (y / np.maximum(norm, 1e-3))[n:n + len(x)]
+    gate = np.convolve(np.abs(x), np.ones(240) / 240, "same"); y *= np.clip(gate / (gate.max() * .02 + 1e-9), 0, 1)
+    return (y * np.sqrt(np.mean(x ** 2)) / (np.sqrt(np.mean(y ** 2)) + 1e-9) * .8).astype(np.float32)
+
+
+def whisper_take(src: Path, text: str, out: Path, seeds=(1, 7, 21), lang: str = "en") -> float | None:
+    """Whisperize src into out and verify it with ASR (WER <= .25, or <= .5 for lines of 4 words or fewer), retrying with
+    new noise seeds. Returns the WER of the accepted take, or None (out not written: caller keeps the normal voice)."""
+    from .align import _model, error_rate, norm_tokens
+    x, sr = _read(src); limit = .5 if len(norm_tokens(text, lang)) <= 4 else .25
+    for seed in seeds:
+        tmp = out.with_name(out.stem + f".s{seed}.wav"); write_wav(tmp, whisperize(x, sr, seed=seed), sr)
+        segs, _ = _model(lang).transcribe(str(tmp), language=lang[:2]); w = error_rate(text, " ".join(s.text for s in segs), lang)
+        if w <= limit: tmp.replace(out); return round(w, 3)
+        tmp.unlink(missing_ok=True)
+    return None
+
+
 def _read(f):
     import soundfile as sf
     x, sr = sf.read(str(f), dtype="float32")
@@ -167,7 +201,7 @@ def _resample(x, sr, to):
     n = int(len(x) * to / sr); return np.interp(np.linspace(0, len(x) - 1, n), np.arange(len(x)), x).astype(np.float32)
 
 
-def chatterbox_batch(items: list[dict], ref: str, timeout: float = 7200) -> None:
+def chatterbox_batch(items: list[dict], ref: str, timeout: float = 7200, language: str | None = None) -> None:
     """Run the Chatterbox worker once for all items (model loads once). Raises VoiceError on failure."""
     import subprocess, tempfile
     from .env import ROOT
@@ -175,7 +209,7 @@ def chatterbox_batch(items: list[dict], ref: str, timeout: float = 7200) -> None
     if not py.exists(): py = ROOT / ".venv-tts" / "bin" / "python"
     if not py.exists(): raise VoiceError("Chatterbox environment .venv-tts missing (see docs/SETUP.md)")
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as fh:
-        json.dump({"ref": ref, "items": items}, fh); job = fh.name
+        json.dump({"ref": ref, "items": items, **({"language": language} if language else {})}, fh, ensure_ascii=False); job = fh.name
     r = subprocess.run([str(py), str(ROOT / "studio" / "tts_chatterbox_worker.py"), job], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
     if r.returncode: raise VoiceError("chatterbox worker failed: " + r.stderr[-800:])
 
@@ -218,6 +252,7 @@ def resolve_voice(voice_cfg: dict, channel: str | None = None, fmt: str | None =
     if not name: v.pop("profile", None); return v
     p = load_profiles()["profiles"][name]
     v["profile"] = name; v.setdefault("sentence_pause", p["sentence_pause"])
+    if p.get("language"): v.setdefault("language", p["language"]); v["lang"] = p.get("kokoro_lang", v.get("lang", "en-us"))   # non-English narrator
     if p.get("ref"): v.update(ref=p["ref"], fallback_id=p["kokoro_fallback"])
     else: v.update(ref=None, fallback_id=p.get("kokoro_voice", v.get("fallback_id", "am_michael")))  # kokoro_rate: Kokoro voice used directly
     return v
@@ -236,9 +271,10 @@ def item_params(mood: str, intensity: float, prof: dict | None, text: str) -> di
     d = intensity - .5
     ex = prof["exaggeration"] + 2 * d * prof["ex_arc"] + (M["ex"] - .55) * .6
     cfg = prof["cfg"] + (M["cfg"] - .5) * .6
-    tempo = prof["tempo"] * (M["tempo"] ** .7) * (1 + 2 * d * prof["tempo_arc"])
+    mt = (prof.get("mood_tempo") or {}).get(mood)   # profile-specific pace per scene type (e.g. hindi_storyteller: suspense slower)
+    tempo = prof["tempo"] * (mt if mt else M["tempo"] ** .7) * (1 + 2 * d * prof["tempo_arc"])
     pitch = prof["pitch"] + M["pitch"] * .8 + d * prof["pitch_arc"]
-    if prof.get("dark_pitch") and DARK.search(text): pitch += prof["dark_pitch"]
+    if prof.get("dark_pitch") and (DARK.search(text) or DARK_HI.search(text)): pitch += prof["dark_pitch"]
     if prof.get("number_emphasis") and NUMERIC.search(text): ex += .04; tempo *= .97   # land numbers and comparisons clearly
     return {"ex": round(min(.8, max(.3, ex)), 2), "cfg": round(min(.7, max(.25, cfg)), 2), "temperature": prof["temperature"],
             "tempo": round(min(1.2, max(.85, tempo)), 3), "pitch": round(min(.6, max(-1.6, pitch)), 1)}
@@ -275,6 +311,9 @@ def plan_items(segments: list[dict], voice_cfg: dict) -> tuple[list[dict], dict 
                             and len(cur["sents"]) < 3 and len(" ".join(cur["sents"]) + " " + part) <= 220
                             and (s["id"], i) != last_key                                   # the closing line / punchline stands alone
                             and not cur["sents"][-1].rstrip().endswith(("?", "...", "…")))  # keep the beat after a question or "..."
+                mw = prof.get("min_words") if prof else None
+                if mw and cur and not joinable and not dlg and not cur["dialogue"] and cur["seg"] == s["id"] and len(" ".join(cur["sents"]).split()) < mw:
+                    joinable = True   # profile min_words: a too-short fragment is never synthesized alone
                 if joinable: cur["idx"].append(i); cur["sents"].append(part)
                 else:
                     cur = {"seg": s["id"], "idx": [i], "sents": [part], "mood": m, "dialogue": dlg, "speaker": s.get("speaker") if dlg else None}; items.append(cur)
@@ -298,8 +337,9 @@ def item_gap(it: dict, nxt: dict, base: float, reveal: float) -> float:
     return sentence_gap(it["sents"][-1], base, nxt["mood"], reveal)
 
 
-def _key(it: dict, ref: str, prof: dict | None) -> str:
+def _key(it: dict, ref: str, prof: dict | None, lang: str | None = None) -> str:
     if not prof: return hashlib.sha256(json.dumps([it["tts"], ref, it["ex"], it["cfg"], "cb-v1"]).encode()).hexdigest()[:16]  # legacy cache key
+    if lang and not lang.startswith("en"): return hashlib.sha256(json.dumps([it["tts"], ref, it["ex"], it["cfg"], it["temperature"], lang, "cb-mtl-v1"]).encode()).hexdigest()[:16]
     return hashlib.sha256(json.dumps([it["tts"], ref, it["ex"], it["cfg"], it["temperature"], "cb-v2"]).encode()).hexdigest()[:16]
 
 
@@ -313,44 +353,52 @@ def _expressive_sentences(segments, voice_cfg, cache: Path) -> dict:
     """Chatterbox path. Synthesizes sections (or sentences), verifies each with ASR (script proper nouns as vocabulary),
     retries failed ones with fresh seeds, splits a failing section into sentences, and uses Kokoro only as the last resort.
     Only defective items are regenerated; verified audio is cached (.ok marker)."""
-    from .align import _model, norm_tokens, wer
+    from .align import _model, error_rate, norm_tokens, wer
     from .env import ROOT
     ref = str((ROOT / voice_cfg["ref"]) if not Path(voice_cfg["ref"]).is_absolute() else voice_cfg["ref"])
     items, prof = plan_items(segments, voice_cfg); sent = cache / "sent"; sent.mkdir(parents=True, exist_ok=True)
+    lang = voice_cfg.get("language") or "en"; mtl = None if lang.startswith("en") else lang   # mtl = Chatterbox multilingual
+    LIM = float((prof or {}).get("asr_max_wer", .25))
     names = sorted({w.strip(".,!?;:\"'") for s in segments for st in split_sentences(s["text"]) for w in st.split()[1:] if re.match(r"[A-Z][a-z]", w.strip("\"'"))})
     prompt = ", ".join(names)[:400] or None
+    spw = (prof or {}).get("max_sec_per_word")   # babble guard: a take far longer than its words is rejected whatever ASR says
     def score(f, text):
-        segs, _ = _model().transcribe(str(f), language="en", initial_prompt=prompt); return wer(norm_tokens(text), norm_tokens(" ".join(x.text for x in segs)))
+        if spw:
+            x, r0 = _read(f)
+            if len(trim_energy(x, r0)) / r0 > len(norm_tokens(text, lang)) * spw + 1.2: return 9.0
+        segs, _ = _model(lang).transcribe(str(f), language=lang[:2], initial_prompt=prompt)
+        if mtl: return error_rate(text, " ".join(x.text for x in segs), lang)
+        return wer(norm_tokens(text, lang), norm_tokens(" ".join(x.text for x in segs), lang))
     report = {"provider": "chatterbox", "profile": voice_cfg.get("profile"), "sentences": sum(len(it["idx"]) for it in items), "items": len(items),
               "synthesized": 0, "retried": 0, "split_sections": 0, "kokoro_fallback": [], "accepted_short": []}
 
     def run_items(group: list[dict]) -> list[dict]:
         """Synthesize missing, verify, retry. Returns items that still fail (not yet resolved)."""
-        for it in group: it["file"] = sent / f"{_key(it, ref, prof)}.wav"
+        for it in group: it["file"] = sent / f"{_key(it, ref, prof, mtl)}.wav"
         todo = [it for it in group if not it["file"].exists()]
-        if todo: chatterbox_batch([_job(it, it["file"], 1) for it in todo], ref); report["synthesized"] += len(todo)
+        if todo: chatterbox_batch([_job(it, it["file"], 1) for it in todo], ref, language=mtl); report["synthesized"] += len(todo)
         bad = []
         for it in group:
             f = it["file"]; ok, kk = f.with_suffix(".ok"), f.with_suffix(".kokoro")
             if f.exists() and ok.exists() and not kk.exists(): continue
-            if f.exists() and not kk.exists() and score(f, it["text"]) <= .25: ok.write_text("1"); continue
+            if f.exists() and not kk.exists() and score(f, it["text"]) <= LIM: ok.write_text("1"); continue
             bad.append(it)
         if not bad: return []
         report["retried"] += len(bad); best = {}
         for seed in (7, 21):
-            todo2 = [it for it in bad if best.get(id(it), (9, None))[0] > .25]
+            todo2 = [it for it in bad if best.get(id(it), (9, None))[0] > LIM]
             if not todo2: break
             outs = {id(it): it["file"].with_name(it["file"].stem + f".s{seed}.wav") for it in todo2}
-            chatterbox_batch([_job(it, outs[id(it)], seed) for it in todo2], ref)
+            chatterbox_batch([_job(it, outs[id(it)], seed) for it in todo2], ref, language=mtl)
             for it in todo2:
                 o = outs[id(it)]
                 if o.exists() and (w := score(o, it["text"])) < best.get(id(it), (9, None))[0]: best[id(it)] = (w, o)
         failed = []
         for it in bad:
-            w, take = best.get(id(it), (9, None)); short = len(norm_tokens(it["text"])) <= 4
-            if take is not None and (w <= .25 or (short and w <= .5)):
+            w, take = best.get(id(it), (9, None)); short = len(norm_tokens(it["text"], lang)) <= 4
+            if take is not None and (w <= LIM or (short and w <= .5)):
                 it["file"].write_bytes(take.read_bytes()); it["file"].with_suffix(".kokoro").unlink(missing_ok=True); it["file"].with_suffix(".ok").write_text("1")
-                if w > .25: report["accepted_short"].append(f"{it['text']} (ASR WER {w})")
+                if w > LIM: report["accepted_short"].append(f"{it['text']} (ASR WER {w})")
             else: failed.append(it)
         for tmp in sent.glob("*.s*.wav"): tmp.unlink(missing_ok=True)
         return failed
@@ -379,12 +427,18 @@ def _expressive_sentences(segments, voice_cfg, cache: Path) -> dict:
             for j, it in enumerate(items):
                 x, r0 = _read(it["shaped"]); secs += len(trim_energy(x, r0)) / r0
                 if j + 1 < len(items) and items[j + 1]["seg"] == it["seg"]: secs += item_gap(it, items[j + 1], sp, prof["reveal_gap"])
-            return wpm_of(sum(len(norm_tokens(s["text"])) for s in segments), secs)
+            return wpm_of(sum(len(norm_tokens(s["text"], lang)) for s in segments), secs)
         raw = rate(); lo, hi = prof["wpm"]; scale = 1.0
         if not lo <= raw <= hi:
             scale = round(min(1.15, max(.78, ((lo + hi) / 2) / raw)), 3)  # absolute item tempo still clamped .8-1.25 below
             for it in items: it["tempo"] = round(min(1.25, max(.8, it["tempo"] * scale)), 3); it["shaped"] = shape(it["file"], it["tempo"], it["pitch"])
         report["pace"] = {"wpm_target": [lo, hi], "wpm_raw": raw, "tempo_scale": scale, "wpm": rate()}
+    report["whisper"], report["whisper_fallback"] = [], []
+    for it in items:
+        if it["mood"] != "whisper": continue
+        wf = Path(it["shaped"]).with_suffix(".wh.wav")
+        if wf.exists() or whisper_take(Path(it["shaped"]), it["text"], wf, lang=lang) is not None: it["shaped"] = wf; report["whisper"].append(it["text"])
+        else: report["whisper_fallback"].append(it["text"])
     return {"items": items, "report": report, "profile": prof}
 
 
@@ -402,11 +456,11 @@ def _narrate_kokoro_rate(segments: list[dict], voice_cfg: dict, prof: dict, out_
     genre = voice_cfg.get("default_mood", "conversational"); moods = direct(segments, genre); lex = lexicon()
     sp = float(voice_cfg.get("sentence_pause", prof["sentence_pause"])); accel = float(prof["accel"]); resid = float(prof.get("residual_pitch", 0))
     voice, sr, k = prof["kokoro_voice"], 24000, None
-    parts, segs, t, synthesized = [], [], lead, 0
-    clamp_pause = lambda s: min(max(float(s.get("pause", .3)), prof.get("pause_floor", 0)), prof.get("pause_cap", 9))
+    parts, segs, t, synthesized = [], [], lead, 0; whispered, whisper_fallback = [], []
+    clamp_pause = lambda s: float(s.get("pause", .3)) if s.get("beat") else min(max(float(s.get("pause", .3)), prof.get("pause_floor", 0)), prof.get("pause_cap", 9))  # "beat": deliberate suspense pause, uncapped (batch 4)
     for s in segments:
         sents = split_sentences(s["text"])
-        spec = [(st, round(prof["kokoro_speed"] * prof.get("mood_speed", {}).get(moods[(s["id"], i)], 1.0), 3)) for i, st in enumerate(sents)]
+        spec = [(st, round(prof["kokoro_speed"] * prof.get("mood_speed", {}).get(moods[(s["id"], i)], 1.0) * float(s.get("speed") or 1.0), 3)) for i, st in enumerate(sents)]  # segment "speed" = per-line pacing override
         gaps = [round(sentence_gap(st, sp, moods.get((s["id"], i + 1)), prof["reveal_gap"]), 3) for i, st in enumerate(sents[:-1])]
         key = hashlib.sha256(json.dumps([spec, gaps, voice, accel, resid, lex, KokoroVoice.MODEL, "krate-v1"], ensure_ascii=False).encode()).hexdigest()[:16]
         f = cache / f"{s['id']}_{key}.wav"
@@ -423,6 +477,10 @@ def _narrate_kokoro_rate(segments: list[dict], voice_cfg: dict, prof: dict, out_
             r = run([tool("ffmpeg") or "ffmpeg", "-v", "error", "-y", "-i", str(raw), "-af", af, "-ac", "1", str(f)], timeout=300); raw.unlink(missing_ok=True)
             if r.returncode: raise VoiceError("kokoro_rate acceleration failed: " + r.stderr[-400:])
             synthesized += 1
+        if all(moods[(s["id"], i)] == "whisper" for i in range(len(sents))):  # whisper = a whole segment (generator puts it on its own line)
+            wf = f.with_suffix(".wh.wav")
+            if wf.exists() or whisper_take(f, s["text"], wf) is not None: f = wf; whispered.append(s["id"])
+            else: whisper_fallback.append(s["text"])
         x, r0 = _read(f); x = _resample(x, r0, sr); d = len(x) / sr
         segs.append({"id": s["id"], "text": s["text"], "start": round(t, 3), "end": round(t + d, 3), "audio": str(f.relative_to(out_dir)), "sha": key})
         parts.append((t, x)); t += d + clamp_pause(s)
@@ -436,7 +494,8 @@ def _narrate_kokoro_rate(segments: list[dict], voice_cfg: dict, prof: dict, out_
     speech_wpm = wpm_of(words, sum(e - a for a, e in spans))
     metrics = {"clipped_samples": clipping(buf), "long_silences_in_speech": long_silences(buf, sr, spans), "f0_median_hz": f0_median(buf, sr), "centroid_hz": centroid(buf, sr), "wpm_speech": speech_wpm}
     report = {"provider": "kokoro_rate", "profile": voice_cfg.get("profile"), "voice": voice, "accel": accel, "kokoro_speed": prof["kokoro_speed"], "synthesized": synthesized,
-              "retried": 0, "kokoro_fallback": [], "accepted_short": [], "pace": {"wpm_target": prof["wpm"], "wpm": speech_wpm}, "f0_target": prof.get("f0"), "genre": genre}
+              "retried": 0, "kokoro_fallback": [], "accepted_short": [], "pace": {"wpm_target": prof["wpm"], "wpm": speech_wpm}, "f0_target": prof.get("f0"), "genre": genre,
+              "whisper": whispered, "whisper_fallback": whisper_fallback}
     timing = {"total": round(total, 3), "sr": sr, "voice": voice, "speed": prof["kokoro_speed"], "fx": voice_cfg.get("fx", "none"), "provider": "kokoro_rate", "profile": voice_cfg.get("profile"),
               "model": f"{KokoroVoice.MODEL} {voice}, accelerated x{accel} (pitch rises naturally)", "segments": segs, "voice_metrics": metrics, "expressive": report,
               "moods": {f"{sid}.{i}": m for (sid, i), m in moods.items()}}
@@ -493,7 +552,7 @@ def narrate(segments: list[dict], voice_cfg: dict, out_dir: Path, provider: Voic
     metrics = {"clipped_samples": clipping(buf), "long_silences_in_speech": long_silences(buf, sr, spans), "f0_median_hz": f0_median(buf, sr), "centroid_hz": centroid(buf, sr),
                "wpm_speech": wpm_of(words, sum(e - a for a, e in spans))}
     timing = {"total": round(total, 3), "sr": sr, "voice": voice_cfg.get("ref", voice) if expressive else voice, "speed": speed, "fx": voice_cfg.get("fx", "none"),
-              "provider": prov, "profile": voice_cfg.get("profile"), "model": "chatterbox (Resemble AI, MIT; Perth watermark kept)" if expressive else KokoroVoice.MODEL, "segments": segs, "voice_metrics": metrics,
+              "provider": prov, "profile": voice_cfg.get("profile"), **({"language": voice_cfg["language"]} if (voice_cfg.get("language") or "en")[:2] != "en" else {}), "model": "chatterbox (Resemble AI, MIT; Perth watermark kept)" if expressive else KokoroVoice.MODEL, "segments": segs, "voice_metrics": metrics,
               **({"expressive": expressive["report"], "moods": {f"{it['seg']}.{it['idx'][0]}": it["mood"] for it in expressive["items"]},
                   "direction": [{k: it[k] for k in ("seg", "idx", "mood", "intensity", "ex", "cfg", "tempo", "pitch")} for it in expressive["items"]]} if expressive else {})}
     (out_dir / "build").mkdir(exist_ok=True)

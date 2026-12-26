@@ -15,6 +15,27 @@ def test_auto_profile_by_category():
     assert auto_profile("history") == "short_history" and auto_profile("history", "documentary") == "long_history"
     assert auto_profile("mystery", "what_if") == "what_if" and auto_profile("engineering", "what_if") == "what_if"
     assert auto_profile("business") == "engineering" and auto_profile("roblox") == "roblox_story"
+    assert auto_profile("horror") == "hindi_storyteller"
+
+
+def test_horror_story_profile_is_darker_and_slower_than_mystery():
+    P = load_profiles()["profiles"]; h, m = P["horror_story"], P["mystery"]
+    assert h["wpm"] == [140, 160] and h["wpm"][1] < m["wpm"][1] and h["pitch"] < m["pitch"] and h["reveal_gap"] > m["reveal_gap"]
+    assert max(h["arc"]) == h["arc"][7] and h["arc"][8] < h["arc"][7]          # spike before the end, quiet last line
+
+
+def test_hindi_storyteller_profile_follows_owner_spec():
+    P = load_profiles()["profiles"]; h = P["hindi_storyteller"]
+    v = resolve_voice({"provider": "chatterbox", "profile": "auto", "default_mood": "horror"}, "horror")
+    assert v["profile"] == "hindi_storyteller" and v["language"] == "hi" and v["lang"] == "hi" and v["fallback_id"].startswith("hm_")
+    mt = h["mood_tempo"]                                                     # suspense / emotional slower, high energy faster
+    assert mt["suspense"] < mt["conversational"] < mt["thriller"] and mt["emotional"] < 1 and mt["horror"] < 1
+    slow = item_params("suspense", .5, h, "x")["tempo"]; fast = item_params("thriller", .5, h, "x")["tempo"]
+    assert slow < item_params("conversational", .5, h, "x")["tempo"] < fast
+    assert item_params("horror", .5, h, "उसकी लाश वहीं पड़ी थी")["pitch"] < item_params("horror", .5, h, "वह वहीं बैठा था")["pitch"]   # Hindi dark cue
+    for name in ("mystery", "engineering", "short_history", "long_history", "what_if"):                  # other niches untouched
+        assert "language" not in P[name] and "mood_tempo" not in P[name]
+        assert "language" not in resolve_voice({"provider": "chatterbox", "profile": "auto"}, {"short_history": "history", "long_history": "history", "what_if": "mystery"}.get(name, name), {"long_history": "documentary", "what_if": "what_if"}.get(name))
 
 
 def test_resolve_keeps_explicit_values_and_legacy():

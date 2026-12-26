@@ -22,6 +22,7 @@ Compact single-pass map of first-party code (vendor Three.js code excluded).
 | `engine/js/sets.js` | 9 environments (`plaza`, `street`, `living_room`, `bedroom`, `classroom`, `office`, `farm`, `clinic`, `studio`). Each returns `{ group, spots, interior, walkZone?, crowd?, setMood(m), update?(t), nightLight?, noSky? }`. | `SETS`, `SET_NAMES` |
 | `engine/js/props.js` | 29 props/animals (`bulb`, `phone`, `book`, `paper`, `cup`, `pizza`, `trophy`, `money`, `gavel`, `mic`, `balloon`, `cake`, `alarm`, `laptop`, `sign`, `box`, `ball`, `car`, `chicken`, `rooster`, `dog`, `cat`, `tv`, `table`, `chair`, `podium`, `bed`, `tree`, `rock`, `sword`). | `PROPS`, `PROP_NAMES`, `makeProp()` |
 | `engine/js/overlays.js` | 2D Canvas overlay layer: captions (`*highlight*`), 25 vector `ICONS`, `drawSign`, `drawStamp`, `drawSparkles`, `drawGlint`, `drawBurst`, `drawFloatIcon`, `drawBubble`, `drawTitle`, `vignette`, `flash`, `progressBar`. | `parseCaption()`, `plain()`, `drawCaption()`, `ICONS`, `drawIcon()`, `drawSign()`, `drawStamp()`, `drawSparkles()`, `drawGlint()`, `drawBurst()`, `drawFloatIcon()`, `drawBubble()`, `drawTitle()`, `vignette()`, `flash()`, `progressBar()` |
+| `engine/js/life.js` | Life layer: organic idle, talk gestures, attention/gaze, reactions (`shotBeats`, `focusAt`, `gazeYaw`, `reactionAt`), camera director (`direct`, `breathe`), atmosphere (motes/fireflies/dust, birds), tree sway. | `idleLife`, `talkGesture`, `flinch`, `direct`, `breathe`, `makeAtmosphere`, `sway` |
 | `engine/js/util.js` | Math, easing (`E`), seeded PRNG (`rng`, `hash`), `canvasTex`, procedural textures (`tex`), cached materials (`M`), mesh helpers (`box`, `cyl`, `sph`, `emissive`, `textPlane`, `fitText`). | `clamp`, `lerp`, `inv`, `smooth`, `E`, `rng`, `hash`, `V`, `toV`, `deg`, `pick`, `noise1`, `canvasTex`, `noiseFill`, `tex`, `M`, `mesh`, `box`, `cyl`, `sph`, `emissive`, `textPlane`, `fitText` |
 | `scripts/render.mjs` | Zero-dependency HTTP static server + raw CDP Chrome driver. Commands: `check`, `preview`, `scan` (early-QA luma + blocky framing → `build/scan.json`), `frames`, `eval`. | CLI |
 | `scripts/bs.py` | Audio + assembly CLI (Python + numpy + ffmpeg): `init`, `script`, `estimate`, `align` (energy DP / ElevenLabs JSON / SRT), `mix` (VO + SFX + ducked music + loudnorm -14 LUFS), `encode` (H.264/AAC MP4), `sfx-pack`. | CLI |
@@ -30,11 +31,11 @@ Compact single-pass map of first-party code (vendor Three.js code excluded).
 | `scripts/setup.sh` | Bash dependency check/installer (Linux/macOS oriented). | Shell script |
 
 ## Known engine limitations (open)
-- `engine/js/engine.js`: camera multi-target yaw is multiplied by 0 (averaging disabled).
-- `engine/js/poses.js`: walk/run use a fixed cadence regardless of ground speed (foot sliding); `blend` has no joint ownership.
+- `engine/js/engine.js`: camera multi-target yaw is multiplied by 0 (averaging disabled); `life.direct` therefore avoids orbits on multi-actor shots.
+- `engine/js/poses.js`: `blend` has no joint ownership (life.js tracks neck/arm use per frame instead). Walk/run cadence is now speed-matched.
 - `evalActor` caches on `A.nowT === t`, which can mismatch after `stageFrame` jumps.
 - `scripts/render.mjs` `close()` SIGKILLs Chrome and deletes the temp dir after 150 ms (Windows file locks are ignored).
-- `scripts/bs.py`: not every file write sets `encoding='utf-8'`.
+- `scripts/bs.py`: story.json/line writes are UTF-8 now; other legacy writes are ASCII-only content.
 - Unknown story names only warn and fall back silently (no JSON schema for legacy `story.json`).
 Fixed since the initial audit: Windows `fileURLToPath`, content-addressed frame cache, ffmpeg availability (D-009).
 
@@ -55,7 +56,9 @@ Fixed since the initial audit: Windows `fileURLToPath`, content-addressed frame 
 | `studio/tune.py` | production | duration tuning by inter-segment pause delta (+ sentence_pause when capped); never touches words or TTS |
 | `studio/early_qa.py` | evaluation | pre-render gate: near-black runs from `render.mjs scan` luma, narration WER, blocky framing heuristic, engine warnings |
 | `studio/qa.py` | evaluation | editorial gate (claims/sources/rights), narration WER gate, ffprobe/blackdetect/freezedetect/ebur128/silence checks |
-| `studio/music.py` | production | procedural original ambient beds |
+| `studio/music.py` | production | legacy single procedural bed (`audio.engine: legacy`) |
+| `studio/sound.py` | production/eval | category audio: 8 procedural music styles (intensity-driven layers), 18 ambience beds, soft SFX pack, level-targeted mix (ducking + voice pocket + 2-pass loudnorm), audio QA (levels, speech-band SNR, clipping, sync, ASR) → `build/audio_qa.json`; see `docs/AUDIO.md` |
+| `engines/motion/looks.js` | production | category looks: blend-mode grade, grain/vignette, atmosphere (fog, motes, dust, rays, grid, specks, bokeh), default camera repertoire + micro-motion |
 | `engines/motion/` | production | Canvas2D motion engine (sky, terrain, sea, particles, silhouettes, text, labels, counters, bars, line, map, diagram, timeline, document, icon, image); same ENGINE API as blocky; selected by `story.engine == "motion"` |
 | `channels/*.json` | config | 5 provisional channel profiles (ChannelConfig) |
 | `prototypes/` | evidence | Phase 1 scripts + `gen_business.py` data-driven generator |

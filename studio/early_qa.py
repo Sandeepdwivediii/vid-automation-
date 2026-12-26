@@ -53,8 +53,8 @@ def framing_issues(framing: list | None) -> list[str]:
                 issues.append(f"shot {s['shot'] + 1} @{s['t']:.1f}s: subject '{name}' face off-screen"); seen.add(key)
             elif ty < -.01 and s.get("size") not in ("extreme",) and not s.get("crash"):
                 issues.append(f"shot {s['shot'] + 1} @{s['t']:.1f}s: subject '{name}' head cut off at top"); seen.add(key)
-            elif fy > .70:
-                issues.append(f"shot {s['shot'] + 1} @{s['t']:.1f}s: subject '{name}' face in caption band (y={fy:.2f})"); seen.add(key)
+            elif fy > .74:
+                issues.append(f"shot {s['shot'] + 1} @{s['t']:.1f}s: subject '{name}' face too low in frame (y={fy:.2f})"); seen.add(key)
     return issues
 
 
@@ -78,6 +78,7 @@ def check(proj: Path) -> dict:
     if pace and not pace["wpm_target"][0] - 3 <= pace["wpm"] <= pace["wpm_target"][1] + 3:
         warn.append(f"pace {pace['wpm']} wpm outside profile {pace['wpm_target']} (tempo correction capped)")
     for t in ex.get("kokoro_fallback", []): warn.append(f"LISTEN: Kokoro fallback voice on {t!r}")
+    for t in ex.get("whisper_fallback", []): warn.append(f"LISTEN: whisper failed ASR, normal voice used on {t!r}")
     m.update(profile=sg.get("profile"), wpm=(pace or {}).get("wpm"), f0=vm.get("f0_median_hz"))
     info = json.loads((b / "info.json").read_text(encoding="utf-8"))
     warn += [f"engine: {w}" for w in info.get("warnings", [])]

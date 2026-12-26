@@ -19,6 +19,63 @@
    "title": "Pause",
    "type": "number"
   },
+  "speed": {
+   "anyOf": [
+    {
+     "maximum": 2,
+     "minimum": 0.5,
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Speed"
+  },
+  "mood": {
+   "anyOf": [
+    {
+     "enum": [
+      "conversational",
+      "hook",
+      "reveal",
+      "horror",
+      "mystery",
+      "thriller",
+      "emotional",
+      "comedy",
+      "adventure",
+      "tragedy",
+      "whisper",
+      "neutral",
+      "calm",
+      "suspense",
+      "excited",
+      "sad",
+      "playful"
+     ],
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Mood"
+  },
+  "speaker": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Speaker"
+  },
   "claims": {
    "default": [],
    "items": {
@@ -39,6 +96,23 @@
    ],
    "default": null,
    "title": "Scene"
+  },
+  "beat": {
+   "default": false,
+   "title": "Beat",
+   "type": "boolean"
+  },
+  "music": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Music"
   }
  },
  "required": [

@@ -110,36 +110,40 @@ def produce(proj: Path, profile: str = "final", skip_render: bool = False, on_st
         outp = S("frames", node, "frames", proj, *gpu, "--workers", prof["workers"], "--scale", scale, "--budget", 1500, timeout=1800)
         if "DONE" in outp: break
     else: raise RuntimeError("frames not complete after 6 attempts")
-    mood = script.get("music", {}).get("mood")
-    margs = []
-    if mood:
-        mp = S("music", music.write, proj / "audio" / "music.wav", info["duration"] + .5, mood, script.get("music", {}).get("seed", 1))
-        margs = ["--music", str(mp), "--music-db", str(script.get("music", {}).get("db", -22))]
-    fx = script.get("voice", {}).get("fx", "none")
+    fx = script.get("voice", {}).get("fx", "none"); vo_in = proj / "audio" / "vo.wav"
     if fx in FX:
         from .env import tool
         vofx = proj / "build" / "vo_fx.wav"
         r = run([tool("ffmpeg") or "ffmpeg", "-v", "error", "-y", "-i", str(proj / "audio" / "vo.wav"), "-af", FX[fx], str(vofx)], timeout=300)
         if r.returncode: raise RuntimeError("voice fx failed: " + r.stderr[-400:])
-        margs += ["--vo", str(vofx)]
-    S("mix", py, "mix", proj, *margs)
+        vo_in = vofx
+    audio_qa = None
+    if (script.get("audio") or {}).get("engine", "auto") == "legacy":   # old path: single procedural bed + bs.py mix
+        mood = script.get("music", {}).get("mood"); margs = ["--vo", str(vo_in)] if vo_in != proj / "audio" / "vo.wav" else []
+        if mood:
+            mp = S("music", music.write, proj / "audio" / "music.wav", info["duration"] + .5, mood, script.get("music", {}).get("seed", 1))
+            margs += ["--music", str(mp), "--music-db", str(script.get("music", {}).get("db", -22))]
+        S("mix", py, "mix", proj, *margs)
+    else:   # category-aware music + ambience + scene SFX, level-targeted mix, audio validation (studio/sound.py)
+        from . import sound
+        audio_qa = S("mix", sound.design_and_mix, proj, script, seg_t, info, story, vo_in)
     title = script["id"]; mp4 = proj / "out" / f"{title}.mp4"
     S("encode", py, "encode", proj, "--out", mp4)
     narr = [(s["start"], s["end"]) for s in seg_t["segments"]]
     vqa = S("qa_video", qa.check_video, mp4, {"width": tw, "height": th, "fps": story.get("fps", 30), "duration": info["duration"], "audio": True, "narration": narr, "duration_range": script.get("duration_range", (0, 1e9)), "max_static": script.get("max_static", 4)})
     write_subs(proj, al["words"])
     meta = {"id": script["id"], "channel": script.get("channel"), "titles": script.get("metadata", {}).get("titles", []), "description": script.get("metadata", {}).get("description", ""),
-            "disclosure": f"Narration voice is AI-generated (local {str(seg_t.get('provider', 'kokoro')).capitalize()} TTS). Visuals are original procedural animation." + (" Contains labelled reconstructions." if script.get("channel") in ("history", "mystery") else ""),
+            "disclosure": f"Narration voice is AI-generated (local {str(seg_t.get('provider', 'kokoro')).capitalize()} TTS). Visuals are original procedural animation." + (" Contains labelled reconstructions." if script.get("channel") in ("history", "mystery") else "") + (" This is an original fictional story." if script.get("fiction") or script.get("channel") == "horror" else ""),
             "sources": script.get("sources", []), "claims": script.get("claims", []), "audience": script.get("audience", "general")}
     write_json(proj / "out" / "metadata.json", meta)
-    report = {"editorial": gate, "narration": nar, "video": vqa, "pass": gate["pass"] and nar["pass"] and vqa["pass"], "visual_review": "PENDING (human/multimodal)"}
+    report = {"editorial": gate, "narration": nar, "video": vqa, "audio": audio_qa, "pass": gate["pass"] and nar["pass"] and vqa["pass"] and (audio_qa is None or audio_qa["pass"]), "visual_review": "PENDING (human/multimodal)"}
     write_json(proj / "out" / "qa.json", report)
     outs = {p.name: sha(p) for p in sorted((proj / "out").iterdir()) if p.is_file() and p.name != "manifest.json"}
     manifest = {"schema": 1, "video_id": script["id"], "created": time.strftime("%Y-%m-%dT%H:%M:%S"), "engine": engine, "profile": profile, "authored_by": script.get("authored_by", "unknown"),
                 "inputs": {"script.json": sha(proj / "script.json"), "story.json": sha(proj / "story.json"), "vo.wav": sha(proj / "audio" / "vo.wav")},
                 "voice": {k: seg_t[k] for k in ("provider", "model", "voice", "speed")}, "aligner": al["aligner"], "outputs": outs, "stages": S.log, "qa_pass": report["pass"], "paid_api_calls": 0}
     write_json(proj / "out" / "manifest.json", manifest)
-    result.update(mp4=str(mp4), qa=report); print(json.dumps({"mp4": str(mp4), "qa_pass": report["pass"], "fatal": vqa["fatal"] + nar["fatal"], "warnings": vqa["warnings"] + nar["warnings"], "metrics": vqa["metrics"]}, indent=1, default=str))
+    result.update(mp4=str(mp4), qa=report); print(json.dumps({"mp4": str(mp4), "qa_pass": report["pass"], "fatal": vqa["fatal"] + nar["fatal"] + (audio_qa or {}).get("fatal", []), "warnings": vqa["warnings"] + nar["warnings"] + (audio_qa or {}).get("warnings", []), "metrics": vqa["metrics"]}, indent=1, default=str))
     return result
 
 

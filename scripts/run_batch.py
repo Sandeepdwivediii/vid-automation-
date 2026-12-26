@@ -11,7 +11,7 @@ State: output/batchN/run_state.json (resumable). Detailed logs: work/batchN_logs
 (<= 10 lines per video). Exit code 0 only if every video was delivered.
 """
 from __future__ import annotations
-import argparse, hashlib, importlib.util, json, shutil, subprocess, sys, time
+import argparse, hashlib, importlib.util, json, re, shutil, subprocess, sys, time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -20,11 +20,37 @@ from studio import early_qa, tune  # noqa: E402
 from studio.env import tool  # noqa: E402
 
 PY = sys.executable
-CHANNEL = {"history": "History, Animated", "business": "Money, Mapped", "mystery": "The Unexplained File", "engineering": "How It Works", "roblox": "Yawn Town World (blocky)"}
+CHANNEL = {"history": "History, Animated", "business": "Money, Mapped", "mystery": "The Unexplained File", "engineering": "How It Works", "roblox": "Yawn Town World (blocky)", "horror": "Midnight Tales"}
 MAX_TUNE = 3
 
 
 def sha_bytes(b: bytes) -> str: return hashlib.sha256(b).hexdigest()
+
+
+YT = json.loads((ROOT / "channels" / "youtube_channels.json").read_text(encoding="utf-8"))
+OVERRIDE = {"Privacy": "privacy", "Made For Kids": "made_for_kids", "Paid Promotion": "paid_promotion", "AI Disclosure": "ai_disclosure"}
+
+
+def _yn(v) -> str: return ("yes" if v else "no") if isinstance(v, bool) else str(v)
+
+
+def titles_md(n: int, entries: list[tuple[int, str, dict, dict]]) -> str:
+    """Delivery metadata (owner format, permanent): one Defaults block, then per video Channel (channels/youtube_channels.json),
+    File, Title, Publish At, Tags, Description; existing fields (alternative titles, captions, format) kept. A script overrides
+    a default with metadata.privacy / made_for_kids / paid_promotion / ai_disclosure, and sets metadata.publish_at / tags."""
+    D = YT["defaults"]; md = ["# Defaults"] + [f"{k}: {v}" for k, v in D.items()]
+    for i, name, b, q in entries:
+        m = b.get("metadata", {}); t = m.get("titles") or [b.get("title", b["id"])]; desc = m.get("description", "")
+        ch = YT["channels"].get(b.get("channel"), {}).get("id", f"UNMAPPED ({b.get('channel')})")
+        tags = m.get("tags") or [h.lower() for h in re.findall(r"#(\w+)", desc)]
+        md += ["", "---", "", f"## {i}", f"Channel: {ch}", f"File: {name}.mp4", f"Title: {t[0]}", f"Publish At: {m.get('publish_at', '')}".rstrip(),
+               f"Tags: {', '.join(tags)}".rstrip()]
+        md += [f"{k}: {_yn(m[key])}" for k, key in OVERRIDE.items() if key in m and _yn(m[key]) != D[k]]   # per-video overrides only
+        md += [f"Alternative Titles: {' / '.join(t[1:]) or '-'}", f"Captions: {name}.srt", f"Format: {q.get('width')}x{q.get('height')}, {round(q.get('duration', 0))} s",
+               "Description:", "```", desc, "```"]
+    md += ["", "---", "", "# Notes", f"Files: `DELIVERY/batch{n}/`. Upload the `.mp4` (play it in Windows Media Player/VLC to hear sound; VS Code preview is silent for AAC audio).",
+           "Narration is AI-generated (local Chatterbox TTS, watermark kept), so AI Disclosure is yes: enable the platform's altered/synthetic content setting."]
+    return "\n".join(md) + "\n"
 
 
 def log_run(cmd: list, logf: Path, timeout: int) -> int:
@@ -109,7 +135,9 @@ class Batch:
 
     def record_final(self, vid: str, qa_p: Path) -> dict:
         q = json.loads(qa_p.read_text(encoding="utf-8"))
-        self.st(vid)["final_qa"] = {"pass": q["pass"], "fatal": q["video"]["fatal"] + q["narration"]["fatal"], "warnings": q["video"]["warnings"] + q["narration"]["warnings"], "metrics": q["video"]["metrics"]}
+        au = q.get("audio") or {}
+        self.st(vid)["final_qa"] = {"pass": q["pass"], "fatal": q["video"]["fatal"] + q["narration"]["fatal"] + au.get("fatal", []), "warnings": q["video"]["warnings"] + q["narration"]["warnings"] + au.get("warnings", []),
+                                    "metrics": q["video"]["metrics"], "audio": {k: au.get("metrics", {}).get(k) for k in ("music_rel_db", "ambience_rel_db", "speech_band_snr_db", "asr_wer")} | {"style": au.get("style")} if au else None}
         return q
 
     def strip(self, base: dict) -> Path:
@@ -123,22 +151,16 @@ class Batch:
         return dst
 
     def deliver(self, bases: list[dict]) -> list[str]:
-        dst = ROOT / "DELIVERY" / f"batch{self.n}"; dst.mkdir(parents=True, exist_ok=True); done = []
-        md = [f"# Batch {self.n} - titles & descriptions (ready to paste)", "",
-              f"Files: `DELIVERY/batch{self.n}/` - upload the `.mp4` (play it in Windows Media Player/VLC to hear sound; VS Code preview is silent for AAC audio).", "",
-              "Platform note: narration is AI-generated (local Chatterbox TTS, watermark kept) - enable the platform's altered/synthetic content disclosure where it applies.", ""]
+        dst = ROOT / "DELIVERY" / f"batch{self.n}"; dst.mkdir(parents=True, exist_ok=True); done = []; entries = []
         for i, b in enumerate(bases, 1):
             vid = b["id"]; S = self.st(vid)
             if S.get("result", {}).get("status") != "OK": continue
             src = self.out / vid / "out"; name = f"{i}-{vid}"
             for a, c in ((src / f"{vid}.mp4", dst / f"{name}.mp4"), (src / "captions.srt", dst / f"{name}.srt")):
                 if not c.exists() or c.stat().st_mtime < a.stat().st_mtime: shutil.copy2(a, c)
-            m = b.get("metadata", {}); t = m.get("titles") or [b.get("title", vid)]; q = S.get("final_qa", {}).get("metrics", {})
-            md += ["", "---", "", f"## {i}. {CHANNEL.get(b.get('channel'), b.get('channel'))} - {t[0]}", "",
-                   f"**File:** `{name}.mp4` | {q.get('width')}×{q.get('height')} | {round(q.get('duration', 0))} s | captions: `{name}.srt`", "",
-                   f"**Title (recommended):** {t[0]}", "", f"**Alternative titles:** {' / '.join(t[1:]) or '-'}", "", "**Description:**", "```", m.get("description", ""), "```", ""]
+            entries.append((i, name, b, S.get("final_qa", {}).get("metrics", {})))
             S["delivered"] = name; done.append(name)
-        (dst / "TITLES_AND_DESCRIPTIONS.md").write_text("\n".join(md) + "\n", encoding="utf-8"); self.save()
+        (dst / "TITLES_AND_DESCRIPTIONS.md").write_text(titles_md(self.n, entries), encoding="utf-8"); self.save()
         return done
 
     # ---------------------------------------------------------------- reporting
@@ -158,10 +180,12 @@ class Batch:
             sg = json.loads(segp.read_text(encoding="utf-8")); ex = sg.get("expressive", {})
             fb, sa = ex.get("kokoro_fallback", []), ex.get("accepted_short", [])
             pace = ex.get("pace") or {}
-            L.append(f"  voice: {sg.get('provider')}" + (f" [{sg['profile']}] {pace.get('wpm')} wpm (target {pace.get('wpm_target')})" if sg.get("profile") else "") + f" | Kokoro fallback {len(fb)} | retried {ex.get('retried', 0)}" + (f" | LISTEN: {'; '.join(fb + sa)[:120]}" if fb or sa else ""))
+            L.append(f"  voice: {sg.get('provider')}" + (f" [{sg['profile']}] {pace.get('wpm')} wpm (target {pace.get('wpm_target')})" if sg.get("profile") else "") + f" | Kokoro fallback {len(fb)} | retried {ex.get('retried', 0)}" + (f" | whisper {len(ex.get('whisper', []))}, fallback {len(ex.get('whisper_fallback', []))}" if ex.get("whisper") or ex.get("whisper_fallback") else "") + (f" | LISTEN: {'; '.join(fb + sa)[:120]}" if fb or sa else ""))
         if (e := S.get("early_qa")):
             L.append(f"  early QA: {'pass' if e['pass'] else 'FAIL'} | max WER {e['metrics'].get('max_wer')} | {len(e['warnings'])} warning(s)")
             for w in (e["fatal"] + e["warnings"])[:2]: L.append(f"    - {w[:150]}")
+        if (f := S.get("final_qa")) and (a := f.get("audio")):
+            snr = (a.get("speech_band_snr_db") or {}).get("median"); L.append(f"  audio: {a.get('style')} | music {a.get('music_rel_db')} dB | ambience {a.get('ambience_rel_db')} dB | voice/bg {snr} dB" + (f" | WER mix {a['asr_wer']['final_mix']}" if a.get("asr_wer") else ""))
         if (f := S.get("final_qa")):
             m = f.get("metrics", {}); L.append(f"  final QA: {'pass' if f['pass'] else 'FAIL'} | {m.get('duration', 0):.1f}s | LUFS {m.get('lufs')} | peak {m.get('true_peak')}" + (f" | {len(f['warnings'])} warning(s)" if f.get("warnings") else ""))
         look = [self.rel(self.out / "strips" / f"{vid}.jpg")] if (self.out / "strips" / f"{vid}.jpg").exists() else []
@@ -175,10 +199,12 @@ def main(argv=None) -> int:
     ap.add_argument("batch", type=int); ap.add_argument("--stage", choices=["preview", "all"], default="all")
     ap.add_argument("--only", default=""); ap.add_argument("--redo", choices=["preview", "render"], default=None)
     ap.add_argument("--retries", type=int, default=1); ap.add_argument("--render-blocked", action="store_true", help="render even if early QA failed")
+    ap.add_argument("--deliver-only", action="store_true", help="only rebuild DELIVERY/batchN (+ titles file) from the run state")
     a = ap.parse_args(argv)
     B = Batch(a.batch); bases = load_generator(a.batch); only = {x.strip() for x in a.only.split(",") if x.strip()}
     unknown = only - {b["id"] for b in bases}
     if unknown: sys.exit(f"--only: unknown ids {sorted(unknown)}")
+    if a.deliver_only: d = B.deliver(bases); print(f"delivered {len(d)}/{len(bases)} -> DELIVERY/batch{a.batch}/TITLES_AND_DESCRIPTIONS.md"); return 0
     t0 = time.time()
     for i, b in enumerate(bases, 1):
         if only and b["id"] not in only: continue
@@ -192,6 +218,7 @@ def main(argv=None) -> int:
                 else: r = {**r, "status": "PREVIEWED" if r["status"] == "OK" else r["status"]}
         except Exception as e:  # keep going with the other videos; detail goes to the log
             r = {"status": "FAILED", "stage": "runner", "error": f"{type(e).__name__}: {e}"[:300]}
+            B.logs.mkdir(parents=True, exist_ok=True)
             with open(B.logs / f"{b['id']}.runner.log", "a", encoding="utf-8") as f: import traceback; traceback.print_exc(file=f)
         S["result"] = r; B.save()
     delivered = B.deliver(bases) if a.stage == "all" else []

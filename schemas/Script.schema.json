@@ -147,6 +147,63 @@
      "title": "Pause",
      "type": "number"
     },
+    "speed": {
+     "anyOf": [
+      {
+       "maximum": 2,
+       "minimum": 0.5,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Speed"
+    },
+    "mood": {
+     "anyOf": [
+      {
+       "enum": [
+        "conversational",
+        "hook",
+        "reveal",
+        "horror",
+        "mystery",
+        "thriller",
+        "emotional",
+        "comedy",
+        "adventure",
+        "tragedy",
+        "whisper",
+        "neutral",
+        "calm",
+        "suspense",
+        "excited",
+        "sad",
+        "playful"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Mood"
+    },
+    "speaker": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Speaker"
+    },
     "claims": {
      "default": [],
      "items": {
@@ -167,6 +224,23 @@
      ],
      "default": null,
      "title": "Scene"
+    },
+    "beat": {
+     "default": false,
+     "title": "Beat",
+     "type": "boolean"
+    },
+    "music": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Music"
     }
    },
    "required": [
@@ -259,6 +333,112 @@
      "default": "en-us",
      "title": "Lang",
      "type": "string"
+    },
+    "sentence_pause": {
+     "anyOf": [
+      {
+       "maximum": 2,
+       "minimum": 0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Sentence Pause"
+    },
+    "fx": {
+     "default": "none",
+     "enum": [
+      "none",
+      "studio",
+      "warm",
+      "suspense",
+      "documentary"
+     ],
+     "title": "Fx",
+     "type": "string"
+    },
+    "provider": {
+     "default": "kokoro",
+     "enum": [
+      "kokoro",
+      "chatterbox"
+     ],
+     "title": "Provider",
+     "type": "string"
+    },
+    "ref": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Ref"
+    },
+    "default_mood": {
+     "default": "conversational",
+     "enum": [
+      "conversational",
+      "hook",
+      "reveal",
+      "horror",
+      "mystery",
+      "thriller",
+      "emotional",
+      "comedy",
+      "adventure",
+      "tragedy",
+      "whisper",
+      "neutral",
+      "calm",
+      "suspense",
+      "excited",
+      "sad",
+      "playful"
+     ],
+     "title": "Default Mood",
+     "type": "string"
+    },
+    "fallback_id": {
+     "default": "am_michael",
+     "title": "Fallback Id",
+     "type": "string"
+    },
+    "characters": {
+     "anyOf": [
+      {
+       "additionalProperties": {
+        "additionalProperties": {
+         "type": "number"
+        },
+        "type": "object"
+       },
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Characters"
+    },
+    "profile": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Profile"
     }
    },
    "title": "Voice",
@@ -284,7 +464,8 @@
     "roblox",
     "business",
     "mystery",
-    "engineering"
+    "engineering",
+    "horror"
    ],
    "title": "Channel",
    "type": "string"
@@ -293,7 +474,8 @@
    "default": "short",
    "enum": [
     "short",
-    "documentary"
+    "documentary",
+    "what_if"
    ],
    "title": "Format",
    "type": "string"
@@ -320,7 +502,15 @@
    "default": {
     "id": "am_michael",
     "speed": 1.0,
-    "lang": "en-us"
+    "lang": "en-us",
+    "sentence_pause": null,
+    "fx": "none",
+    "provider": "kokoro",
+    "ref": null,
+    "default_mood": "conversational",
+    "fallback_id": "am_michael",
+    "characters": null,
+    "profile": null
    }
   },
   "music": {
@@ -333,6 +523,19 @@
     }
    ],
    "default": null
+  },
+  "audio": {
+   "anyOf": [
+    {
+     "additionalProperties": true,
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Audio"
   },
   "duration_range": {
    "default": [
@@ -361,6 +564,11 @@
    "default": "general",
    "title": "Audience",
    "type": "string"
+  },
+  "fiction": {
+   "default": false,
+   "title": "Fiction",
+   "type": "boolean"
   },
   "freshness_deadline": {
    "anyOf": [

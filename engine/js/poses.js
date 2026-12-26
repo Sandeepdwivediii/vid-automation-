@@ -1,6 +1,7 @@
 // Pose library. A pose is a flat object of joint values; actions return partial poses that are blended
 // over a base loop (idle / walk / run / sit / lie) with smooth fade in/out weights.
 import { lerp, clamp, inv, E, noise1 } from './util.js';
+import { idleLife } from './life.js';
 
 export const REST = () => ({
   hipY: 2, hipDY: 0, up: [0, 0, 0], neck: [0, 0, 0], aL: [0, 0, .06], aR: [0, 0, -.06], lL: 0, lR: 0,
@@ -18,9 +19,9 @@ export function blend(base, over, w) {
 }
 // ---------- base loops: f(time, phase, opts) -> partial pose
 export const BASES = {
-  idle: (t, ph) => { const b = Math.sin(t * 2.1 + ph); return { up: [.02 * b, 0, .01 * Math.sin(t * .9 + ph)], aL: [0, 0, .07 + .02 * b], aR: [0, 0, -.07 - .02 * b], neck: [0, .07 * Math.sin(t * .8 + ph * 2), 0] }; },
+  idle: (t, ph) => idleLife(t, ph),  // breathing, weight shift, wandering gaze (life.js)
   walk: (t, ph, o = {}) => { const f = (o.cadence || 1.7), s = Math.sin((t * f + ph) * Math.PI * 2), a = o.amp || .62; return { lL: a * s, lR: -a * s, aL: [-a * .9 * s, 0, .06], aR: [a * .9 * s, 0, -.06], hipDY: .08 * Math.abs(Math.cos((t * f + ph) * Math.PI * 2)), up: [.05, .05 * s, 0] }; },
-  run: (t, ph) => { const s = Math.sin((t * 2.8 + ph) * Math.PI * 2); return { lL: 1.0 * s, lR: -1.0 * s, aL: [-1.1 * s, 0, .1], aR: [1.1 * s, 0, -.1], hipDY: .18 * Math.abs(Math.cos((t * 2.8 + ph) * Math.PI * 2)), up: [.25, .08 * s, 0] }; },
+  run: (t, ph, o = {}) => { const f = o.cadence || 2.8, s = Math.sin((t * f + ph) * Math.PI * 2); return { lL: 1.0 * s, lR: -1.0 * s, aL: [-1.1 * s, 0, .1], aR: [1.1 * s, 0, -.1], hipDY: .18 * Math.abs(Math.cos((t * f + ph) * Math.PI * 2)), up: [.25, .08 * s, 0] }; },
   sit: (t, ph, o = {}) => ({ ...BASES.idle(t, ph), lL: -Math.PI / 2, lR: -Math.PI / 2, hipY: (o.seat ?? 1.35) + .5, up: [-(o.recline || 0) + .02 * Math.sin(t * 2.1 + ph), 0, 0] }),
   lie: (t, ph, o = {}) => ({ body: [-Math.PI / 2, 0, 0], bodyY: (o.bed ?? 0) + .5, hipY: 0, up: [0, 0, 0], aL: [0, 0, .15], aR: [0, 0, -.15], neck: [.05 * Math.sin(t * .7 + ph), 0, 0], hipDY: 0 }),
   // float: legacy behaviour (small bob) unless o.height is given -> eased rise from o.t0 to that height, legs dangling
@@ -72,6 +73,7 @@ export const ACTIONS = {
   kneel: () => ({ hipY: 1.1, lL: -1.4, lR: .3, up: [.1, 0, 0] }),
   hug: () => ({ aL: [-1.5, -.7, 0], aR: [-1.5, .7, 0], up: [.1, 0, 0] }),
   sleepstand: (lt) => ({ neck: [.38 + .04 * Math.sin(lt * 1.6), 0, .1], up: [.08, 0, 0], aL: [0, 0, .04], aR: [0, 0, -.04], _face: 'asleep' }),
+  knock: (lt, u, p) => { const k = Math.pow(Math.max(0, Math.sin(Math.max(0, lt - .15) * Math.PI * 2 * (p.rate || 6.2))), 3); const arm = p.arm === 'L' ? 'aL' : 'aR'; return { [arm]: [-1.75 - .25 * k, 0, arm === 'aR' ? -.15 : .15], up: [.04, 0, 0], neck: [-.04, 0, 0] }; },
   pose: (lt, u, p) => p.pose || {}, // raw custom pose
 };
 export const ACTION_NAMES = Object.keys(ACTIONS);

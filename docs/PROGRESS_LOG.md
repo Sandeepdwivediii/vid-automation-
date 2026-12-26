@@ -51,6 +51,12 @@
 - Tests: an all-black video passed QA because of the fade allowance. Fixed.
 - Another process rendering from a different project copy (`work\midnight-knock`) slowed renders about 10×. Check for this before benchmarking.
 
+## 2026-12-26 batch 3 + engine upgrade
+- Batch 3 = blocky only (owner request): "The Town Where Hiccups Teleport You", 69.9 s. Delivered by manual override: per-segment ASR can't transcribe "Hic" (TTS respelling Hic→Hick in `channels/pronunciation.json`). Fixed: bs.py read story.json without UTF-8, so an emoji crashed encode.
+- Audio system `studio/sound.py` (`docs/AUDIO.md`). Measured on 5 projects: music -22.9…-24.6 dB, ambience -27…-29 dB vs narration, speech-band SNR median 22–23 dB (p10 ≈ 13), mix WER = dry WER, 0 clipped samples, -14.5 LUFS / -1.7 dBTP after the gain + 4x-oversampled limiter stage.
+- Engines: blocky `life.js` (idle/gaze/reactions/atmosphere/director, speed-matched walk, footsteps, knock) and motion `looks.js` (category grade/atmosphere/camera). Motion grade rewritten from canvas filter (+123 % render time) to blend-mode fills (≈0 %); blocky life ≈0 % overhead. Captions off by default.
+- Pitfall: the blocky director's orbit + side swing showed backs on two-person profile shots, so orbits are now solo/facing-camera only.
+
 ## Measured environment facts
 - Host: Ryzen 5 5600H, 15.4 GB RAM, AMD iGPU (no CUDA), Windows 11.
 - Kokoro fp16 RTF ≈ 0.45 on CPU. Chatterbox ≈ 8–12× realtime on CPU. Whisper base.en round-trips intelligibly.

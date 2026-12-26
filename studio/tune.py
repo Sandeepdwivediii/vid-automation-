@@ -45,7 +45,7 @@ def pause_cap(base: dict) -> float:
 
 def _gap_total(base: dict, delta: float) -> float:
     fl, cap = pause_floor(base), pause_cap(base)
-    return sum(min(cap, max(fl, _clamp(s.get("pause", .3) + delta, s.get("pause", .3)))) for s in base["segments"][:-1])
+    return sum((s.get("pause", .3) if s.get("beat") else min(cap, max(fl, _clamp(s.get("pause", .3) + delta, s.get("pause", .3))))) for s in base["segments"][:-1])
 
 
 def _sentence_joins(base: dict) -> int:
@@ -87,7 +87,8 @@ def apply(base: dict, tuning: dict | None) -> dict:
     s = copy.deepcopy(base)
     if not tuning: return s
     d = tuning.get("pause_delta", 0.0)
-    for seg in s["segments"][:-1]: seg["pause"] = round(_clamp(seg.get("pause", .3) + d, seg.get("pause", .3)), 3)
+    for seg in s["segments"][:-1]:
+        if not seg.get("beat"): seg["pause"] = round(_clamp(seg.get("pause", .3) + d, seg.get("pause", .3)), 3)  # beats keep their authored length
     if "sentence_pause" in tuning: s.setdefault("voice", {})["sentence_pause"] = tuning["sentence_pause"]
     return s
 

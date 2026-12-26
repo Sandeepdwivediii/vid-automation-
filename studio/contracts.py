@@ -11,7 +11,7 @@ from .env import ROOT
 
 SCHEMA_VERSION = 1
 ID = r"^[a-z0-9][a-z0-9_.-]{0,80}$"
-CHANNELS = ("history", "roblox", "business", "mystery", "engineering")
+CHANNELS = ("history", "roblox", "business", "mystery", "engineering", "horror")
 
 
 class Strict(BaseModel):
@@ -48,7 +48,7 @@ class Claim(Strict):
     as_of: Optional[str] = None
 
 
-Mood = Literal["conversational", "hook", "reveal", "horror", "mystery", "thriller", "emotional", "comedy", "adventure", "tragedy",
+Mood = Literal["conversational", "hook", "reveal", "horror", "mystery", "thriller", "emotional", "comedy", "adventure", "tragedy", "whisper",
                "neutral", "calm", "suspense", "excited", "sad", "playful"]  # see studio/voice.py MOODS + docs/VOICE_DIRECTION.md
 
 
@@ -61,6 +61,8 @@ class Segment(Strict):
     speaker: Optional[str] = None  # who speaks the quoted dialogue in this line (key of voice.characters)
     claims: list[str] = []
     scene: Optional[dict[str, Any]] = None
+    beat: bool = False             # deliberate suspense pause: `pause` is not capped by the profile or changed by the tuner (D-025)
+    music: Optional[str] = None    # per-segment music control: "cut" | "main" | a music style name (studio/sound.py:segment_music)
 
 
 class Voice(Strict):
@@ -74,6 +76,7 @@ class Voice(Strict):
     default_mood: Mood = "conversational"   # the GENRE of the video (horror/mystery/thriller/emotional/comedy/adventure/tragedy/conversational)
     fallback_id: str = "am_michael"                         # kokoro voice used if a chatterbox sentence fails verification
     characters: Optional[dict[str, dict[str, float]]] = None  # dialogue shading per speaker, e.g. {"mayor": {"pitch": -1.2, "ex": .05}}
+    language: Optional[str] = None                          # narration language (ISO 639-1, e.g. "hi"); None/"en" = English pipeline (normally set by the profile)
     profile: Optional[str] = None                           # category narrator profile (channels/voice_profiles.json) or "auto"; None = legacy single narrator
 
 
@@ -94,9 +97,11 @@ class Script(Strict):
     title: str
     voice: Voice = Voice()
     music: Optional[Music] = None
+    audio: Optional[dict[str, Any]] = None   # studio/sound.py overrides: engine (auto|legacy), category, style, music_db, amb_db, sfx_db, seed, asr_check
     duration_range: tuple[float, float] = (0, 1e9)
     max_static: float = 4
     audience: str = "general"
+    fiction: bool = False                     # original fiction (horror channel): no claims needed, labelled as fiction
     freshness_deadline: Optional[str] = None
     output: Optional[dict[str, int]] = None
     story: dict[str, Any]

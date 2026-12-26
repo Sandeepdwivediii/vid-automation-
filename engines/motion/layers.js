@@ -203,6 +203,24 @@ export const LAYERS = {
     const img = X.images[L.src]; if (!img) { X.warn(`image: not loaded "${L.src}"`); return; }
     const [x, y] = pos(L, X), w = (L.w ?? 1) * X.W, h = w * img.height / img.width, z = 1 + (L.kenburns ?? .08) * (X.lt / X.sdur); c.save(); c.globalAlpha *= X.k * X.ko; c.translate(x, y); c.scale(z, z); c.drawImage(img, -w / 2, -h / 2, w, h); c.restore();
   },
+  firework(c, L, X) { // batch 4: repeating colour bursts (rise trail, radial sparks with gravity and fade). colors cycle per burst.
+    const cols = L.colors || [L.color || '#ff3b30'], every = L.every ?? 1.7, life = L.life ?? 1.5, n = L.sparks ?? 64, R = (L.r ?? 260) * X.U, rise = L.rise ?? .35;
+    const [bx, by] = pos(L, X), r0 = rng(X.seed + 77);
+    for (let b = 0; b < (L.bursts ?? 99); b++) {
+      const t0 = (L.delay ?? 0) + b * every, a = X.lt - t0; if (a < -rise) break; if (a > life) continue;
+      const jx = (r0() - .5) * (L.spread ?? .18) * X.W, jy = (r0() - .5) * (L.spread ?? .18) * .5 * X.H, x0 = bx + jx, y0 = by + jy, col = cols[b % cols.length];
+      if (a < 0) { const k = 1 + a / rise; c.strokeStyle = css('#fff3c4', .8); c.lineWidth = 4 * X.U; c.beginPath(); c.moveTo(x0, X.H * 1.02 - (X.H * 1.02 - y0) * Math.max(0, k - .15)); c.lineTo(x0, X.H * 1.02 - (X.H * 1.02 - y0) * k); c.stroke(); continue; }
+      const fade = Math.pow(1 - a / life, 1.4), g = 220 * X.U;
+      const fl = c.createRadialGradient(x0, y0, 0, x0, y0, R * 1.3); fl.addColorStop(0, css(col, .35 * Math.max(0, 1 - a / .35))); fl.addColorStop(1, css(col, 0)); c.fillStyle = fl; c.beginPath(); c.arc(x0, y0, R * 1.3, 0, 7); c.fill();
+      for (let i = 0; i < n; i++) {
+        const ang = i / n * Math.PI * 2 + r0() * .08, v = R * (.75 + .5 * ((i * 7919) % 13) / 13) * (1 - Math.exp(-a * 3.2)) / (1 - Math.exp(-life * 3.2));
+        const x = x0 + Math.cos(ang) * v, y = y0 + Math.sin(ang) * v + .5 * g * a * a, tr = .12;
+        const v2 = v * Math.max(0, 1 - tr / Math.max(a, .01)), x2 = x0 + Math.cos(ang) * v2, y2 = y0 + Math.sin(ang) * v2 + .5 * g * Math.max(0, a - tr) ** 2;
+        c.strokeStyle = css(col, fade); c.lineWidth = (L.size ?? 5) * X.U; c.lineCap = 'round'; c.beginPath(); c.moveTo(x2, y2); c.lineTo(x, y); c.stroke();
+        if (L.twinkle !== false && (i + Math.floor(a * 20)) % 5 === 0) { c.fillStyle = css('#ffffff', fade); c.beginPath(); c.arc(x, y, 3 * X.U, 0, 7); c.fill(); }
+      }
+    }
+  },
   shade(c, L, X) { c.fillStyle = css(L.color || '#000', (L.alpha ?? .4) * X.k); c.fillRect(-X.W, -X.H, X.W * 3, X.H * 3); },
 };
 function sourceLine(c, L, X, x, y, w) {

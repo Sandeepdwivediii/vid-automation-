@@ -4,6 +4,7 @@ import { clamp, lerp, E, rng, hashStr, css, parseMarkup, plain } from './util.js
 import { LAYERS, LAYER_NAMES, SKY } from './layers.js';
 import { SIL_NAMES, PART_NAMES } from './shapes.js';
 import { loadWorld, countryNames } from './geo.js';
+import { LOOKS, defaultCam, micro, atmosphere, grade } from './looks.js';
 
 const Q = new URLSearchParams(location.search);
 const PROJECT = (Q.get('project') || '/project/').replace(/\/?$/, '/');
@@ -18,8 +19,9 @@ const BW = story.width || 1080, BH = story.height || 1920;
 const W = Math.round(BW * SCALE), H = Math.round(BH * SCALE);
 const U = Math.min(W, H) / 1080;
 const JPEG_Q = Number(Q.get('q') || .92);
-const theme = { ink: '#f5f1e8', accent: '#ffb400', accent2: '#45b7ff', grain: .05, vignette: .35, serif: false, transition: 'fade', ...(story.theme || {}) };
-const F = { head: theme.serif ? "'Serif Black', serif" : "'BS Black', sans-serif", body: "'BS Bold', sans-serif", serif: "'Serif Black', serif" };
+const LOOK = LOOKS[story.look] ? story.look : null;   // category identity (looks.js); null = legacy plain look
+const theme = { ink: '#f5f1e8', accent: '#ffb400', accent2: '#45b7ff', grain: .05, vignette: .35, serif: false, transition: 'fade', ...(LOOK ? { grain: LOOKS[LOOK].grain, vignette: LOOKS[LOOK].vignette } : {}), ...(story.theme || {}) };
+const F = { head: theme.serif ? "'Serif Black', 'Nirmala UI', serif" : "'BS Black', 'Nirmala UI', sans-serif", body: "'BS Bold', 'Nirmala UI', sans-serif", serif: "'Serif Black', 'Nirmala UI', serif" };   // Nirmala UI: Devanagari (Hindi) glyphs
 
 // ---------------------------------------------------------------- timeline
 const SCENES = []; { let t = 0; for (const [i, s] of (story.scenes || []).entries()) { const start = s.start ?? t, end = s.end ?? (start + (s.dur ?? 3)); if (end <= start) warn(`scene ${s.id || i}: end <= start`); if (start > t + 1e-3 && i) warn(`scene ${s.id || i}: gap ${(start - t).toFixed(2)}s before it`); SCENES.push({ ...s, i, id: s.id || `s${i + 1}`, start, end, seed: hashStr(s.id || `s${i}`) }); t = end; } }
@@ -29,7 +31,7 @@ const FRAMES = Math.ceil(DURATION * FPS - 1e-6);
 for (const s of SCENES) for (const L of s.layers || []) if (!LAYERS[L.type]) warn(`scene ${s.id}: unknown layer type "${L.type}"`);
 
 // captions: story.captions.words || timing.words
-const CAP = { enabled: story.captions?.enabled ?? true, y: .7, size: 74, maxWords: 4, ...(story.captions || {}) };
+const CAP = { enabled: story.captions?.enabled ?? false, y: .7, size: 74, maxWords: 4, ...(story.captions || {}) };
 const WORDS = (CAP.words || timingFile?.words || []).map(w => ({ w: w.w ?? w.word, start: +w.start, end: +w.end })).filter(w => w.w && isFinite(w.start));
 const CHUNKS = []; { let cur = []; for (const [i, w] of WORDS.entries()) { cur.push(w); const nx = WORDS[i + 1]; if (cur.length >= CAP.maxWords || /[.!?,;:…]$/.test(w.w) || !nx || nx.start - w.end > .35) { CHUNKS.push({ words: cur, start: cur[0].start, end: cur[cur.length - 1].end }); cur = []; } } }
 if (CAP.enabled && !WORDS.length) warn('captions enabled but no word timings (build/timing.json words) — captions skipped');
@@ -45,9 +47,10 @@ const GRAIN = Array.from({ length: 4 }, (_, k) => { const c = document.createEle
 
 // ---------------------------------------------------------------- scene rendering
 function camAt(s, lt) {
-  const cam = s.camera || {}; const dur = s.end - s.start; const e = (E[cam.ease] || E.ioQ)(clamp(lt / dur));
+  const dur = s.end - s.start; const cam = s.camera || (LOOK ? defaultCam(LOOK, s.i, dur) : {}); const e = (E[cam.ease] || E.ioQ)(clamp(lt / dur));
   const z = cam.zoom ? lerp(cam.zoom[0], cam.zoom[1], e) : 1 + .05 * e; const pan = cam.pan ? [lerp(cam.pan[0][0], cam.pan[1][0], e), lerp(cam.pan[0][1], cam.pan[1][1], e)] : [0, 0];
-  const sh = cam.shake ? cam.shake * Math.exp(-lt * 3) : 0; return { z, px: pan[0] + Math.sin(lt * 53) * sh, py: pan[1] + Math.cos(lt * 47) * sh };
+  const sh = cam.shake ? cam.shake * Math.exp(-lt * 3) : 0; const m = LOOK && story.micro !== false ? micro(LOOK, s.start + lt, s.seed % 97) : [0, 0];
+  return { z, px: pan[0] + m[0] + Math.sin(lt * 53) * sh, py: pan[1] + m[1] + Math.cos(lt * 47) * sh };
 }
 const DEFAULT_DEPTH = { sky: .1, particles: .6, terrain: 0, sea: .3, label: 0, shade: 0 };
 function renderScene(c, s, t) {
@@ -62,6 +65,7 @@ function renderScene(c, s, t) {
     fn(c, L, { lt: llt, sdur, k: L.in === 'none' ? 1 : E.outC(k), ko, t, W, H, U, F, warn, theme, seed: s.seed + li * 131, images: IMAGES, camX: cam.px * U });
     c.restore();
   }
+  if (LOOK && story.atmosphere !== false && s.atmosphere !== false) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; atmosphere(c, LOOK, { t, W, H, U, seed: s.seed, par: [cam.px * U, cam.py * U], sky: (s.layers || []).find(l => l.type === 'sky')?.preset || (s.layers || []).find(l => l.type === 'map')?.style || '' }); }
 }
 function drawCaptions(t) {
   if (!CAP.enabled || !CHUNKS.length) return;
@@ -103,6 +107,7 @@ function render(i) {
     else if (tr === 'flash') { ctx.drawImage(k < .5 ? bufA : bufB, 0, 0); ctx.fillStyle = `rgba(255,255,255,${1 - Math.abs(k - .5) * 2})`; ctx.fillRect(0, 0, W, H); }
     else { ctx.drawImage(bufA, 0, 0); ctx.globalAlpha = e; ctx.drawImage(bufB, 0, 0); ctx.globalAlpha = 1; }
   } else ctx.drawImage(bufB, 0, 0);
+  if (LOOK && story.grade !== false) grade(ctx, LOOK, W, H);
   if (story.fadeIn !== false && t < .35) { ctx.fillStyle = `rgba(0,0,0,${1 - t / .35})`; ctx.fillRect(0, 0, W, H); }
   if (story.fadeOut !== false && DURATION - t < .5) { ctx.fillStyle = `rgba(0,0,0,${1 - (DURATION - t) / .5})`; ctx.fillRect(0, 0, W, H); }
   post(i); drawHUD(t, s); drawCaptions(t);

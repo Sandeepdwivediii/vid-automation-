@@ -1,3 +1,6 @@
 {
- "_doc": "TTS-only respellings: {\"Word\": \"respelling\"}. Captions and ASR checks keep the real spelling. Add an entry only after hearing a mispronunciation in a sample or delivery."
+ "_doc": "TTS-only respellings: {\"Word\": \"respelling\"}. Captions and ASR checks keep the real spelling. Add an entry only after hearing a mispronunciation in a sample or delivery.",
+ "Hic": "Hick",
+ "Fifty": "Fiftee",
+ "Silence": "Silense"
 }

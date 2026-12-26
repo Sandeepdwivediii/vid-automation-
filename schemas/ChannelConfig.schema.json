@@ -19,6 +19,112 @@
      "default": "en-us",
      "title": "Lang",
      "type": "string"
+    },
+    "sentence_pause": {
+     "anyOf": [
+      {
+       "maximum": 2,
+       "minimum": 0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Sentence Pause"
+    },
+    "fx": {
+     "default": "none",
+     "enum": [
+      "none",
+      "studio",
+      "warm",
+      "suspense",
+      "documentary"
+     ],
+     "title": "Fx",
+     "type": "string"
+    },
+    "provider": {
+     "default": "kokoro",
+     "enum": [
+      "kokoro",
+      "chatterbox"
+     ],
+     "title": "Provider",
+     "type": "string"
+    },
+    "ref": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Ref"
+    },
+    "default_mood": {
+     "default": "conversational",
+     "enum": [
+      "conversational",
+      "hook",
+      "reveal",
+      "horror",
+      "mystery",
+      "thriller",
+      "emotional",
+      "comedy",
+      "adventure",
+      "tragedy",
+      "whisper",
+      "neutral",
+      "calm",
+      "suspense",
+      "excited",
+      "sad",
+      "playful"
+     ],
+     "title": "Default Mood",
+     "type": "string"
+    },
+    "fallback_id": {
+     "default": "am_michael",
+     "title": "Fallback Id",
+     "type": "string"
+    },
+    "characters": {
+     "anyOf": [
+      {
+       "additionalProperties": {
+        "additionalProperties": {
+         "type": "number"
+        },
+        "type": "object"
+       },
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Characters"
+    },
+    "profile": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Profile"
     }
    },
    "title": "Voice",
@@ -38,7 +144,8 @@
     "roblox",
     "business",
     "mystery",
-    "engineering"
+    "engineering",
+    "horror"
    ],
    "title": "Id",
    "type": "string"
@@ -143,6 +250,18 @@
    ],
    "default": null,
    "title": "Music Mood"
+  },
+  "story_bible": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Story Bible"
   },
   "research": {
    "additionalProperties": true,

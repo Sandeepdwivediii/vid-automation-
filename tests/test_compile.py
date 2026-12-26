@@ -27,7 +27,13 @@ def test_unknown_anchor_rejected(proto):
 
 def test_caption_band_lint(proto):
     s = copy.deepcopy(proto["history"]); s["segments"][0]["scene"]["layers"].append({"type": "text", "text": "x", "y": .74, "size": 80}); T, W = fake_timing(s)
+    s["story"].setdefault("captions", {})["enabled"] = True   # the band only exists when narration captions are on
     with pytest.raises(CompileError, match="caption band"): compile_motion(s, T, W)
+
+def test_captions_off_by_default_and_look(proto):
+    s = copy.deepcopy(proto["history"]); s["segments"][0]["scene"]["layers"].append({"type": "text", "text": "x", "y": .74, "size": 80}); T, W = fake_timing(s)
+    st = compile_motion(s, T, W)   # no band -> full-frame layout allowed
+    assert st["captions"]["enabled"] is False and st["look"] == "short_history"
 
 def test_blocky_divergence_rejected(proto):
     s = copy.deepcopy(proto["roblox"]); T, W = fake_timing(s)

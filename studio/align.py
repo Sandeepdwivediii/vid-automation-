@@ -4,7 +4,7 @@ Script text is always what is displayed; ASR only supplies timestamps. Alignment
 'whisper-word' when matched, 'interpolated' for words ASR did not match.
 """
 from __future__ import annotations
-import difflib, re
+import difflib, re, unicodedata
 from pathlib import Path
 from .env import MODELS
 
@@ -22,8 +22,47 @@ def num_words(n: int) -> list[str]:
     return [str(n)]
 
 
-def norm_tokens(text: str) -> list[str]:
+HI_MAX_WER = .3   # Hindi ASR (whisper small) is less exact than English base.en; measured on the hindi_storyteller sample
+
+
+def _norm_hi(text: str) -> list[str]:
+    """Hindi: drop nukta and chandrabindu/anusvara differences and danda punctuation (ASR spells these inconsistently)."""
+    t = unicodedata.normalize("NFD", text.lower()).replace("़", "")
+    t = unicodedata.normalize("NFC", t).replace("ँ", "ं")
+    return re.findall(r"[ऀ-ॣ०-ॿ]+|[a-z0-9']+", t)
+
+
+# Hindi ASR (whisper small) spells inconsistently: aspiration, retroflex/dental, vowel length, nasalisation, digits.
+# Folding those away and comparing characters separates good takes (CER .04-.25) from wrong or babbling ones (>= .49)
+# on the hindi_storyteller sample (2026-12-26).
+_HI_FOLD = str.maketrans({"ख": "क", "घ": "ग", "छ": "च", "झ": "ज", "ठ": "ट", "ढ": "ड", "थ": "त", "ध": "द", "फ": "प", "भ": "ब", "ट": "त", "ड": "द",
+                          "ण": "न", "श": "स", "ष": "स", "ी": "ि", "ू": "ु", "ई": "इ", "ऊ": "उ", "ं": "", "ँ": "", "ः": "", "ौ": "ो", "ै": "े",
+                          "व": "ब", "ङ": "न", "ञ": "न", "़": "", "ऋ": "र", "्": ""})
+_HI_DIGITS = {"0": "शून्य", "1": "एक", "2": "दो", "3": "तीन", "4": "चार", "5": "पांच", "6": "छह", "7": "सात", "8": "आठ", "9": "नौ", "10": "दस"}
+
+
+def _fold_hi(text: str) -> str:
+    t = unicodedata.normalize("NFD", text.lower()); t = re.sub(r"\d+", lambda m: _HI_DIGITS.get(m.group(), m.group()), t)
+    return re.sub(r"\s+", "", re.sub(r"[^ऀ-ॿ ]", " ", t).translate(_HI_FOLD))
+
+
+def hi_cer(ref_text: str, hyp_text: str) -> float:
+    """Character error rate on folded Hindi; extra (hallucinated) characters count half."""
+    a, b = _fold_hi(ref_text), _fold_hi(hyp_text)
+    if not a: return 0.0
+    m = sum(x.size for x in difflib.SequenceMatcher(a=a, b=b, autojunk=False).get_matching_blocks())
+    return round(1 - m / len(a) + max(0, len(b) - len(a)) / len(a) * .5, 3)
+
+
+def error_rate(ref_text: str, hyp_text: str, lang: str = "en") -> float:
+    """Narration-integrity score: English = WER on normalised words (unchanged); Hindi = folded CER."""
+    if lang and lang.startswith("hi"): return hi_cer(ref_text, hyp_text)
+    return wer(norm_tokens(ref_text, lang), norm_tokens(hyp_text, lang))
+
+
+def norm_tokens(text: str, lang: str = "en") -> list[str]:
     """Normalise for comparison: lowercase, strip punctuation, spell out integers (both script and ASR)."""
+    if lang and lang.startswith("hi"): return _norm_hi(text)
     out = []
     text = re.sub(r"([a-z])\.([a-z])\.?", r"", text.lower().replace("’", "'"))  # u.s. -> us
     text = re.sub(r"(\d) \.(\d)", r"\1.\2", text)  # ASR spacing artefact: "6 .18%" -> "6.18%"
@@ -64,27 +103,32 @@ def merge_asr(words):
 
 
 _MODEL = None
-def _model():
+_ML = {}
+def _model(lang: str | None = "en"):
+    """English: base.en (unchanged). Other languages: multilingual whisper small (models/whisper)."""
     global _MODEL
+    from faster_whisper import WhisperModel
+    if lang and not lang.startswith("en"):
+        if "small" not in _ML: _ML["small"] = WhisperModel("small", device="cpu", compute_type="int8", download_root=str(MODELS / "whisper"))
+        return _ML["small"]
     if _MODEL is None:
-        from faster_whisper import WhisperModel
         _MODEL = WhisperModel("base.en", device="cpu", compute_type="int8", download_root=str(MODELS / "whisper"))
     return _MODEL
 
 
 def align_segments(proj: Path, seg_timing: dict) -> dict:
     """Returns {words:[{w,start,end,seg,src}], segments:[{id, wer, matched}]} in global time."""
-    words_out, seg_out = [], []
+    words_out, seg_out = [], []; lang = seg_timing.get("language") or "en"
     for s in seg_timing["segments"]:
         script_words = s["text"].split()
-        segs, _ = _model().transcribe(str(proj / s["audio"]), word_timestamps=True, language="en", vad_filter=False, beam_size=5)
+        segs, _ = _model(lang).transcribe(str(proj / s["audio"]), word_timestamps=True, language=lang[:2], vad_filter=False, beam_size=5)
         asr = merge_asr([w for sg in segs for w in (sg.words or [])])
         hyp_tokens, hyp_owner = [], []  # normalised ASR tokens and their word index
         for i, w in enumerate(asr):
-            for t in norm_tokens(w.word): hyp_tokens.append(t); hyp_owner.append(i)
+            for t in norm_tokens(w.word, lang): hyp_tokens.append(t); hyp_owner.append(i)
         ref_tokens, ref_owner = [], []
         for i, w in enumerate(script_words):
-            for t in norm_tokens(w): ref_tokens.append(t); ref_owner.append(i)
+            for t in norm_tokens(w, lang): ref_tokens.append(t); ref_owner.append(i)
         sm = difflib.SequenceMatcher(a=ref_tokens, b=hyp_tokens, autojunk=False)
         times: dict[int, list[float]] = {}
         for blk in sm.get_matching_blocks():
@@ -105,5 +149,6 @@ def align_segments(proj: Path, seg_timing: dict) -> dict:
             if res[i]["start"] < res[i - 1]["start"]: res[i]["start"] = res[i - 1]["start"]
         words_out += res
         asr_text = " ".join(w.word.strip() for w in asr)  # WER on the joined text so split tokens ("6" ".18%") normalise together
-        seg_out.append({"id": s["id"], "wer": wer(ref_tokens, norm_tokens(asr_text)), "matched": f"{len(times)}/{n}", "asr": " ".join(w.word.strip() for w in asr)})
-    return {"words": words_out, "segments": seg_out, "aligner": "faster-whisper base.en int8"}
+        seg_out.append({"id": s["id"], "wer": wer(ref_tokens, norm_tokens(asr_text, lang)) if lang.startswith("en") else error_rate(s["text"], asr_text, lang), "matched": f"{len(times)}/{n}", "asr": " ".join(w.word.strip() for w in asr)})
+    if lang.startswith("en"): return {"words": words_out, "segments": seg_out, "aligner": "faster-whisper base.en int8"}
+    return {"words": words_out, "segments": seg_out, "aligner": "faster-whisper small int8", "language": lang, "max_wer": HI_MAX_WER if lang.startswith("hi") else .2}

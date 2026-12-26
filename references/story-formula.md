@@ -15,7 +15,8 @@ These shorts work because the writing is tight. A good script carries a mediocre
 
 Not every story needs all nine beats. Hook → exploit → three → turn → payoff → button is the minimum.
 
-## Line rules (lines = captions = timing)
+## Line rules (lines = timing)
+Since 2026-12-26 narration captions are **not drawn** by default (owner rule). Lines still set timing and anchor actions, so keep them short. Because viewers no longer read the joke, the picture must carry it: a reaction, a sign, a `say` bubble or a title card where it matters.
 - Split narration into **caption chunks of 1–3 words**, cut where a speaker would naturally breathe or where the joke turns: `"In this town,"`, `"when you"`, `"*yawn...*"`.
 - **Highlight** the word the joke hinges on with `*...*`: the rule word, the punchline, the twist. About one highlight per shot, never more than two.
 - **Short sentences.** Deadpan. No adjectives you don't need. Fragments are great: "Pop quiz? Yawn. School's over."

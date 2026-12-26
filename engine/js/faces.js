@@ -103,6 +103,12 @@ function extras(g, list) {
     if (e === 'vein') { g.strokeStyle = '#c0182a'; g.lineWidth = 8; const x = FW / 2 + 140, y = 40; g.beginPath(); for (const [a, b, c, d] of [[-14, -4, -4, -4], [-4, -14, -4, -4], [14, 4, 4, 4], [4, 14, 4, 4]]) { g.moveTo(x + a, y + b); g.quadraticCurveTo(x + c * 2, y + d * 2, x + a / 3 + c, y + b / 3 + d); } g.stroke(); }
     if (e === 'glasses') { g.strokeStyle = '#111'; g.lineWidth = 9; g.beginPath(); for (const s of [-1, 1]) g.roundRect(FW / 2 + s * 76 - 40, 96, 80, 66, 16); g.moveTo(FW / 2 - 36, 122); g.lineTo(FW / 2 + 36, 122); g.stroke(); }
     if (e === 'shades') { g.fillStyle = '#0d0d0f'; g.beginPath(); for (const s of [-1, 1]) g.roundRect(FW / 2 + s * 76 - 46, 100, 92, 58, [8, 8, 26, 26]); g.fill(); g.fillRect(FW / 2 - 40, 108, 80, 12); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(FW / 2 - 108, 110, 30, 8); g.fillRect(FW / 2 + 44, 110, 30, 8); }
+    if (e === 'wrinkles' || e === 'wrinkles2') { // batch 4 ageing: forehead lines, crow's feet, smile lines (wrinkles2 = deeper/older)
+      const deep = e === 'wrinkles2'; g.strokeStyle = deep ? 'rgba(90,50,25,.75)' : 'rgba(110,65,35,.55)'; g.lineWidth = deep ? 6 : 4.5; g.lineCap = 'round';
+      for (let i = 0; i < (deep ? 3 : 2); i++) { const y = 46 + i * 15; g.beginPath(); g.moveTo(FW / 2 - 92 + i * 8, y + 4); g.quadraticCurveTo(FW / 2, y - 7, FW / 2 + 92 - i * 8, y + 4); g.stroke(); }
+      for (const s of [-1, 1]) { const x = FW / 2 + s * 128; for (const dy of (deep ? [-16, 0, 16] : [-10, 8])) { g.beginPath(); g.moveTo(x, 130 + dy * .4); g.lineTo(x + s * 26, 130 + dy); g.stroke(); } }
+      for (const s of [-1, 1]) { g.beginPath(); g.moveTo(FW / 2 + s * 50, 168); g.quadraticCurveTo(FW / 2 + s * 74, 196, FW / 2 + s * 64, 226); g.stroke(); }
+    }
     if (e === 'stache') { g.fillStyle = '#2a1a0e'; const x = FW / 2, y = 186; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x - 30, y - 16, x - 76, y - 6, x - 86, y + 26); g.bezierCurveTo(x - 56, y + 6, x - 26, y + 18, x, y + 12); g.bezierCurveTo(x + 26, y + 18, x + 56, y + 6, x + 86, y + 26); g.bezierCurveTo(x + 76, y - 6, x + 30, y - 16, x, y); g.fill(); }
   }
 }

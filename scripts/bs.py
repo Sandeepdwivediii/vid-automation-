@@ -31,7 +31,7 @@ def args_of(argv):
     return pos, opt
 
 def load_story(proj):
-    with open(os.path.join(proj, 'story.json')) as f: return json.load(f)
+    with open(os.path.join(proj, 'story.json'), encoding='utf-8') as f: return json.load(f)
 
 def lines_of(story):
     out = []
@@ -93,7 +93,7 @@ def cmd_script(proj):
     v2 = ' <break time="0.25s" /> '.join(' '.join(x for x in shots[k] if x) for k in sorted(shots))
     plain_txt = ' '.join(' '.join(x for x in shots[k] if x) for k in sorted(shots))
     for name, txt in [('vo_script.txt', v3), ('vo_script_v2_breaks.txt', v2), ('vo_transcript.txt', plain_txt)]:
-        with open(os.path.join(proj, 'build', name), 'w') as f: f.write(txt + '\n')
+        with open(os.path.join(proj, 'build', name), 'w', encoding='utf-8') as f: f.write(txt + '\n')
     words = len(plain_txt.split())
     print(f'wrote build/vo_script.txt (Eleven v3/v4: paste as is), build/vo_script_v2_breaks.txt (Multilingual v2 / Flash), build/vo_transcript.txt')
     print(f'{words} words  ~{words / 2.9:.1f}s at a brisk narration pace\n')

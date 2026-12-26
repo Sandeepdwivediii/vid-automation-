@@ -1,0 +1,12 @@
+{
+ "_doc": "Permanent channel mapping (owner, 2026-12-26). Every delivery's TITLES_AND_DESCRIPTIONS.md gets a 'Channel:' line per video from this map. Short and long history both use yt_4. 'defaults' = the Defaults block at the top of that file; a script overrides one with metadata.privacy / made_for_kids / paid_promotion / ai_disclosure.",
+ "channels": {
+  "roblox": {"id": "yt_1", "name": "SS Uploads"},
+  "horror": {"id": "yt_2", "name": "Writes"},
+  "engineering": {"id": "yt_3", "name": "InfoEdge"},
+  "history": {"id": "yt_4", "name": "History Talk"},
+  "business": {"id": "yt_5", "name": "Fin Talk"},
+  "mystery": {"id": "yt_6", "name": "Mystry Tale"}
+ },
+ "defaults": {"Privacy": "public", "Made For Kids": "no", "Paid Promotion": "no", "AI Disclosure": "yes"}
+}

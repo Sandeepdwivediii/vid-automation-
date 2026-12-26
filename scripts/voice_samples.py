@@ -1,6 +1,6 @@
 """Render a short listening sample per narrator profile -> DELIVERY/voice_profiles/<profile>.wav + METRICS.md.
 Uses the real pipeline (profile resolution, arc direction, sections, ASR verify, pace correction, studio FX, -14 LUFS).
-Texts are approved batch-2 lines (factual), except the What If demo, which is a voice test only (not for publication).
+Texts are approved batch-2 lines (factual), except the What If and horror demos, which are voice tests only (not for publication; horror is original fiction).
 
   .venv/Scripts/python.exe scripts/voice_samples.py [profile ...]
 """
@@ -27,13 +27,18 @@ SAMPLES = {
                   "So Max had an idea.", "\"I love broccoli.\" He grew an inch.", "But he forgot one thing... everyone had seen him do it.", "He's now taller than the clock tower. And the speech? Still going."]),
  "what_if": ("mystery", "mystery", ["What if the Moon disappeared tonight?", "At first, you might not notice much. The night would just be darker.",
              "But the oceans would. The Moon does most of the work of pulling the tides. Without it, the Sun alone would still make tides... just much smaller ones.", "And that's only the beginning."]),
+ "hindi_storyteller": ("horror", "horror", ["सोचो... रात के करीब दो बजे हैं।", "चारों तरफ़ सन्नाटा है। तुम अपने कमरे में अकेले बैठे हो।",
+                       "तभी अचानक... दरवाज़े पर दस्तक होती है।", "तुम उठते हो, दरवाज़ा खोलते हो... लेकिन बाहर कोई नहीं है।",
+                       "तुम्हें लगता है शायद कोई मज़ाक कर रहा होगा।", "पर असली कहानी तो अब शुरू होने वाली थी।"]),
+ "horror_story": ("horror", "horror", ["Every night at three oh seven, the baby monitor picked up a second voice.", "Emma told herself it was interference. A neighbour's radio. Anything.",
+                  "Then, one night, the voice stopped humming... and said her name.", "She ran to the nursery. The crib was empty.", "And behind her, from the monitor, a small voice whispered... thank you."]),
 }
 FMT = {"long_history": "documentary", "what_if": "what_if"}
 
 out_dir = ROOT / "DELIVERY" / "voice_profiles"; out_dir.mkdir(parents=True, exist_ok=True); rows = []
 for name in (sys.argv[1:] or list(SAMPLES)):
     channel, genre, lines = SAMPLES[name]
-    v = resolve_voice({"provider": "chatterbox", "profile": "auto", "default_mood": genre, "fx": "studio"}, channel, FMT.get(name))
+    v = resolve_voice({"provider": "chatterbox", "profile": "auto" if name != "horror_story" else name, "default_mood": genre, "fx": "studio"}, channel, FMT.get(name))
     assert v["profile"] == name, (name, v["profile"])
     work = ROOT / "work" / "voice_samples" / name; segs = [{"id": f"n{i + 1}", "text": t, "pause": .5} for i, t in enumerate(lines)]
     tm = narrate(segs, v, work)
@@ -43,6 +48,10 @@ for name in (sys.argv[1:] or list(SAMPLES)):
     x, sr = _read(dst); ex = tm["expressive"]; pace = ex.get("pace", {})
     rows.append(f"| {name} | {f0_median(x, sr)} | {centroid(x, sr):.0f} | {pace.get('wpm')} ({pace.get('wpm_target')}) | {pace.get('tempo_scale', ex.get('accel'))} | {ex.get('items', '-')}/{ex.get('sentences', '-')} | {len(ex['kokoro_fallback'])} | {tm['total']:.1f}s |")
     print(rows[-1], flush=True)
-md = ["# Narrator profile samples (listen and approve)", "", "Files: `DELIVERY/voice_profiles/<profile>.wav` (studio FX, -14 LUFS). What If uses a demo text (voice test only).", "",
+# keep rows of profiles not rendered this run (rendering one profile must not wipe the others)
+mf = out_dir / "METRICS.md"; done = {r.split("|")[1].strip() for r in rows}
+keep = [l for l in (mf.read_text(encoding="utf-8").splitlines() if mf.exists() else []) if l.startswith("| ") and not l.startswith("| profile") and l.split("|")[1].strip() not in done]
+order = list(SAMPLES); rows = sorted(keep + rows, key=lambda r: order.index(r.split("|")[1].strip()) if r.split("|")[1].strip() in order else 99)
+md = ["# Narrator profile samples (listen and approve)", "", "Files: `DELIVERY/voice_profiles/<profile>.wav` (studio FX, -14 LUFS). What If, horror_story and hindi_storyteller use demo texts (voice tests only; the stories are original fiction; the Hindi text is the owner's spec example).", "",
       "| profile | F0 Hz | centroid Hz | wpm (target) | tempo scale | sections/sentences | Kokoro fallback | length |", "|---|---|---|---|---|---|---|---|"] + rows
 (out_dir / "METRICS.md").write_text("\n".join(md) + "\n", encoding="utf-8")

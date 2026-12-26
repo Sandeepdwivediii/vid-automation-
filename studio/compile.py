@@ -60,9 +60,20 @@ def compile_motion(script: dict, seg_timing: dict, words: list[dict]) -> dict:
     st = copy.deepcopy(script.get("story", {}))
     st.update({"engine": "motion", "title": script.get("title", script["id"]), "duration": seg_timing["total"], "scenes": scenes})
     st.setdefault("captions", {})["words"] = [{"w": w["w"], "start": w["start"], "end": w["end"]} for w in words]
+    st["captions"].setdefault("enabled", False)          # no narration captions unless the script turns them on
+    if "look" not in st: st["look"] = look_of(script)     # category visual identity (engines/motion/looks.js)
     errs = lint_layout(st)
     if errs: raise CompileError("layout lint failed:\n  " + "\n  ".join(errs))
     return st
+
+
+def look_of(script: dict) -> str | None:
+    """Visual identity follows the narrator category: mystery, engineering, short_history, long_history, what_if, horror_story."""
+    try:
+        from .sound import category_of
+        c = category_of(script)
+    except Exception: return None
+    return c if c in ("mystery", "engineering", "short_history", "long_history", "what_if", "horror_story") else None
 
 
 def lint_layout(story: dict) -> list[str]:

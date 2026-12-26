@@ -8,7 +8,7 @@ sys.path.insert(0, str(ROOT))
 def con(tmp_path):
     from studio import db
     c = db.connect(tmp_path / "t.db")
-    for ch in ("history", "roblox", "business", "mystery", "engineering"):
+    for ch in ("history", "roblox", "business", "mystery", "engineering", "horror"):
         c.execute("INSERT INTO channels (id,name,config_json,updated_at) VALUES (?,?,?,?)", (ch, ch, "{}", "now"))
     return c
 

@@ -6,6 +6,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { M, mesh, box, cyl, sph, tex, rng, canvasTex, textPlane, fitText, emissive } from './util.js';
 
 // ---------- shared pieces
+export const SWAY = []; // tree groups animated by life.sway()
 const skyTex = {
   day: canvasTex(256, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2f7ff0'); gr.addColorStop(1, '#b8e0ff'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.9)'; for (const [x, y, r] of [[60, 80, 26], [90, 74, 32], [120, 84, 24], [180, 150, 20], [205, 146, 26]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } }),
   sunset: canvasTex(256, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#6a4bb0'); gr.addColorStop(.6, '#ff8a5c'); gr.addColorStop(1, '#ffd27a'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }),
@@ -30,14 +31,14 @@ function lampPost(parent, x, z, lights) {
   lights.push({ L, bm });
 }
 function lampsMood(lights, mood) { for (const { L, bm } of lights) { L.intensity = mood === 'night' ? 30 : mood === 'sunset' ? 6 : 0; bm.emissiveIntensity = mood === 'night' ? 2.2 : mood === 'sunset' ? 1 : .3; } }
-function pine(parent, x, z, s = 1) { const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); parent.add(g); cyl(.25, .35, 1.6, M('#6b4425'), 0, .8, 0, g, 8); for (let i = 0; i < 3; i++) { const c = mesh(new THREE.ConeGeometry(2.1 - i * .5, 2.4, 8), M('#2f7a3d', { flatShading: true })); c.position.y = 2.2 + i * 1.3; g.add(c); } return g; }
+function pine(parent, x, z, s = 1) { const g = new THREE.Group(); SWAY.push(g); g.position.set(x, 0, z); g.scale.setScalar(s); parent.add(g); cyl(.25, .35, 1.6, M('#6b4425'), 0, .8, 0, g, 8); for (let i = 0; i < 3; i++) { const c = mesh(new THREE.ConeGeometry(2.1 - i * .5, 2.4, 8), M('#2f7a3d', { flatShading: true })); c.position.y = 2.2 + i * 1.3; g.add(c); } return g; }
 function palm(parent, x, z, s = 1, rot = 0) {
-  const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); g.rotation.y = rot; parent.add(g);
+  const g = new THREE.Group(); SWAY.push(g); g.position.set(x, 0, z); g.scale.setScalar(s); g.rotation.y = rot; parent.add(g);
   let y = 0, xo = 0; for (let i = 0; i < 6; i++) { const seg = cyl(.22, .28, 1.05, M('#8a6a45', { flatShading: true }), xo, y + .5, 0, g, 8); seg.rotation.z = -.06 * i; y += 1; xo += .07 * i; }
   for (let i = 0; i < 7; i++) { const lf = new THREE.Group(); lf.position.set(xo, y, 0); lf.rotation.y = i / 7 * Math.PI * 2; const a = box(.7, .06, 2.6, M('#3f9e3a', { flatShading: true }), 0, 0, 1.2, lf); a.rotation.x = .45; const b = box(.5, .05, 1.2, M('#368f33', { flatShading: true }), 0, -.75, 2.8, lf); b.rotation.x = .95; g.add(lf); }
   return g;
 }
-function roundTree(parent, x, z, s = 1, color = '#3f9e3a') { const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); parent.add(g); cyl(.3, .4, 2.4, M('#6b4425'), 0, 1.2, 0, g, 8); const r = rng(Math.round(x * 13 + z * 7)); for (let i = 0; i < 4; i++) sph(1.3 + r() * .5, M(color, { flatShading: true }), (r() - .5) * 1.6, 3.4 + r() * 1.2, (r() - .5) * 1.6, g, 8); return g; }
+function roundTree(parent, x, z, s = 1, color = '#3f9e3a') { const g = new THREE.Group(); SWAY.push(g); g.position.set(x, 0, z); g.scale.setScalar(s); parent.add(g); cyl(.3, .4, 2.4, M('#6b4425'), 0, 1.2, 0, g, 8); const r = rng(Math.round(x * 13 + z * 7)); for (let i = 0; i < 4; i++) sph(1.3 + r() * .5, M(color, { flatShading: true }), (r() - .5) * 1.6, 3.4 + r() * 1.2, (r() - .5) * 1.6, g, 8); return g; }
 function bench(parent, x, z, yaw) { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = yaw; parent.add(g); const wm = M('#ffffff', { map: tex('wood') }); box(2.8, .22, .9, wm, 0, .9, 0, g); box(2.8, .7, .16, wm, 0, 1.45, -.4, g); for (const s of [-1.2, 1.2]) box(.18, .9, .8, M('#3a3c40'), s, .45, 0, g); return g; }
 function ground(parent, size, mat, y = 0) { const p = mesh(new THREE.PlaneGeometry(size, size), mat, false, true); p.rotation.x = -Math.PI / 2; p.position.y = y; parent.add(p); return p; }
 function hills(parent, seed = 13) { const r = rng(seed); for (let i = 0; i < 9; i++) { const a = -Math.PI * .1 - r() * Math.PI * 1.2 + (i % 2) * Math.PI, d = 140 + r() * 80; const h = mesh(new THREE.SphereGeometry(1, 16, 10), M('#5d9a4a', { flatShading: true, roughness: 1 }), false, false); h.scale.set(40 + r() * 40, 12 + r() * 16, 40 + r() * 30); h.position.set(Math.cos(a) * d, -2, Math.sin(a) * d); parent.add(h); } }
@@ -196,6 +197,36 @@ export const SETS = {
     const spots = { center: { pos: [0, 0, 5.5] }, cooler: { pos: [7, 0, -5], yaw: 90 }, window: { pos: [0, 0, -6.2], yaw: 180 } };
     pos.forEach(([x, z], i) => spots['desk' + (i + 1)] = { pos: [x, 0, z + .3], yaw: 180, seat: 1.43 });
     return { group: g, interior: true, spots, setMood(m) { cm.map = cm.emissiveMap = m === 'night' ? cityN : city; cm.needsUpdate = true; for (const L of lights) L.intensity = m === 'night' ? 0 : 40; pm.emissiveIntensity = m === 'night' ? 0 : 1.4; for (const s of screens) s.emissiveIntensity = m === 'night' ? 1.6 : .8; }, nightLight: { pos: [0, 4, 3], color: '#5a7dff', intensity: 22 } };
+  },
+
+  playground(opts = {}) { // batch 4: swings, slide, see-saw, sandpit, fence, lamp posts (empty at night = eerie)
+    const g = new THREE.Group(); const lights = [];
+    ground(g, 300, M('#ffffff', { map: tex('grass', 40), roughness: 1 }), -.02);
+    const sand = mesh(new THREE.PlaneGeometry(22, 14), M('#e6cf95', { roughness: 1 }), false, true); sand.rotation.x = -Math.PI / 2; sand.position.set(0, .01, -2); g.add(sand);
+    const metal = (c) => M(c, { metalness: .4, roughness: .45 });
+    // swing set (left)
+    const sw = new THREE.Group(); sw.position.set(-5.5, 0, -3.5); g.add(sw);
+    for (const sx of [-2.6, 2.6]) for (const sz of [-1, 1]) { const leg = cyl(.12, .12, 5.4, metal('#e8352e'), sx, 2.6, sz * .9, sw, 8); leg.rotation.x = sz * .33; }
+    cyl(.14, .14, 5.6, metal('#e8352e'), 0, 5.1, 0, sw, 8).rotation.z = Math.PI / 2;
+    const swings = []; for (const sx of [-1.2, 1.2]) { const s = new THREE.Group(); s.position.set(sx, 5.05, 0); sw.add(s); for (const k of [-.4, .4]) cyl(.025, .025, 3.6, metal('#9aa0a8'), k, -1.8, 0, s, 6); box(1.0, .12, .45, M('#2b2d31'), 0, -3.6, 0, s); swings.push(s); }
+    // slide (right)
+    const sl = new THREE.Group(); sl.position.set(5.2, 0, -4); g.add(sl);
+    for (const sx of [-.7, .7]) for (const sz of [-.7, .7]) cyl(.1, .1, 3.4, metal('#2b7bf0'), sx, 1.7, sz, sl, 8);
+    box(1.7, .16, 1.7, metal('#2b7bf0'), 0, 3.4, 0, sl); for (let i = 0; i < 6; i++) box(1.3, .08, .12, metal('#9aa0a8'), 0, .4 + i * .52, -.85, sl);
+    const chute = box(1.2, .1, 5.2, M('#ffcc00', { roughness: .35 }), 0, 1.8, 2.9, sl); chute.rotation.x = .62; for (const sx of [-.62, .62]) { const r = box(.08, .4, 5.2, M('#ffb000'), sx, 2.0, 2.9, sl); r.rotation.x = .62; }
+    // see-saw (front)
+    const ss = new THREE.Group(); ss.position.set(0, 0, 2.2); g.add(ss); box(.5, .9, .5, metal('#34c759'), 0, .45, 0, ss); const plank = box(5.6, .16, .6, M('#ffffff', { map: tex('wood') }), 0, 1.0, 0, ss); plank.rotation.z = .16;
+    // fence + lamp posts + trees
+    for (let x = -14; x <= 14; x += 1.4) { cyl(.07, .07, 1.4, M('#f4f4f4'), x, .7, -10, g, 6); } for (const y of [.5, 1.2]) box(28.4, .1, .06, M('#f4f4f4'), 0, y, -10, g);
+    for (const x of [-9, 9]) lampPost(g, x, 3.5, lights); lampPost(g, 0, -8.5, lights);
+    for (let i = 0; i < 7; i++) roundTree(g, -27 + i * 9, -16 - (i % 2) * 4, 1.3);
+    bench(g, -10.5, 0, Math.PI / 2); hills(g, 17);
+    return {
+      group: g, interior: false, swings,
+      spots: { center: { pos: [0, 0, 5] }, swings: { pos: [-5.5, 0, -2.2] }, slide: { pos: [5.2, 0, 1.2] }, seesaw: { pos: [2.4, 0, 3.6] }, bench: { pos: [-10.5, 0, 0], yaw: 90, seat: 1.05 }, gate: { pos: [0, 0, -8.6] } },
+      walkZone: { x: [-12, 12], z: [-8, -6] }, crowd: { center: [0, 0, 7], yaw: 0 },
+      setMood(m) { lampsMood(lights, m); },
+    };
   },
 
   farm(opts = {}) {

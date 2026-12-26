@@ -10,7 +10,8 @@ import { clamp, lerp, inv, E, V, toV, deg, rng, hash, noise1 } from './util.js';
 import { makeCharacter, randomSpec, applyFace, setTint, PRESETS } from './characters.js';
 import { EXPRESSIONS } from './faces.js';
 import { REST, BASES, ACTIONS, blend, applyPose, clapTimes, slamTimes } from './poses.js';
-import { SETS } from './sets.js';
+import { SETS, SWAY } from './sets.js';
+import * as LIFE from './life.js';
 import { makeProp, PROPS } from './props.js';
 import * as OV from './overlays.js';
 
@@ -178,7 +179,8 @@ function makePlans() {
           const to = d.to ? resolveTarget(d.to, sh, cur) : cur.clone().add(V(0, 0, 3)); const dist = to.distanceTo(cur);
           const sp = n === 'run' ? 9 : n === 'sneak' ? 2.2 : n === 'slide' ? 8 : 4.6; const dur = D(d, sh, t0, Math.max(.25, dist / sp));
           const dir = yawToward(cur, to);
-          A.moves.push({ t0, t1: t0 + dur, from: cur.clone(), to, kind: n === 'move' ? 'walk' : n, yaw: dist > .05 ? dir : curYaw, endYaw: d.face != null ? faceYaw(d.face, to, sh, dir) : (dist > .05 ? dir : curYaw) });
+          const v = dist / Math.max(.05, dur), cad = n === 'run' ? clamp(v / 3.4, 1.8, 3.4) : n === 'sneak' ? .9 : clamp(v / 2.7, .9, 2.6);
+          A.moves.push({ t0, t1: t0 + dur, cad, from: cur.clone(), to, kind: n === 'move' ? 'walk' : n, yaw: dist > .05 ? dir : curYaw, endYaw: d.face != null ? faceYaw(d.face, to, sh, dir) : (dist > .05 ? dir : curYaw) });
           cur = to; curYaw = A.moves[A.moves.length - 1].endYaw; continue;
         }
         if (n === 'turn') { const y = faceYaw(d.to ?? d.face ?? 'front', cur, sh, curYaw); A.turns.push({ t0, t1: t0 + (d.dur ?? .3), from: curYaw, to: y }); curYaw = y; continue; }
@@ -202,7 +204,9 @@ function makePlans() {
     sh.props = (sh.props || []).map(p => { const pr = makeProp(p.type, p); if (!pr) { warn(`unknown prop "${p.type}"`); return null; } pr.obj.visible = false; scene.add(pr.obj); const pos = resolvePos(p.at ?? p.spot, sh.set, V(0, 0, 4)); return { pr, spec: p, pos, yaw: p.yaw || 0, mv: p.move ? { to: resolveTarget(p.move.to, sh, pos), t0: T(p.move.at ?? 0, sh), dur: p.move.dur ?? 1 } : null }; }).filter(Boolean);
     sh.fx = (sh.fx || []).map(f => ({ ...f, _t: T(f.at, sh) }));
     sh.cam = sh.camera || {};
+    sh.beats = LIFE.shotBeats(sh, T);
   }
+  if (style.director !== false) LIFE.direct(SHOTS);
 }
 function faceYaw(f, pos, sh, cur = 0) {
   if (typeof f === 'number') return f;
@@ -241,6 +245,7 @@ function planCrowd(cs, sh) {
 }
 
 // ============================================================== per-frame actor evaluation
+function posAt(A, t) { let p = A.pos; for (const m of A.moves) { if (t < m.t0) break; const k = clamp((t - m.t0) / (m.t1 - m.t0)); p = m.from.clone().lerp(m.to, m.kind === 'slide' ? E.out(k) : k); } return p; }
 function evalActor(A, t, sh) {
   const c = A.c; let pos = A.pos.clone(), yaw = A.yaw, moving = null;
   for (const m of A.moves) { if (t < m.t0) break; const k = clamp((t - m.t0) / (m.t1 - m.t0)); pos = m.from.clone().lerp(m.to, m.kind === 'slide' ? E.out(k) : k); if (t < m.t1) { moving = m; yaw = m.yaw; } else yaw = m.endYaw; }
@@ -248,25 +253,30 @@ function evalActor(A, t, sh) {
   let bs = A.bases[0]; for (const b of A.bases) if (t >= b.t) bs = b;
   const P = REST();
   blend(P, (BASES[bs.b] || BASES.idle)(t, A.ph, bs.o || {}), 1);
-  if (moving) blend(P, (BASES[moving.kind === 'run' ? 'run' : 'walk'])(t, A.ph), clamp(Math.min((t - moving.t0) / .12, (moving.t1 - t) / .12)) || 1);
+  if (moving) blend(P, (BASES[moving.kind === 'run' ? 'run' : 'walk'])(t, A.ph, { cadence: moving.cad }), clamp(Math.min((t - moving.t0) / .12, (moving.t1 - t) / .12)) || 1);
   if (moving?.kind === 'sneak') blend(P, ACTIONS.sneak(t - moving.t0, 0, {}), 1);
-  let faceOverride = null, talk = false;
+  let faceOverride = null, talk = false, neckBusy = !!moving, armsBusy = !!moving || bs.b === 'lie';
   for (const a of A.acts) {
     const lt = t - a.t0; if (lt < 0 || (lt > a.dur + a.fade && !a.hold)) continue;
     const w = a.hold && lt > a.dur ? 1 : Math.min(clamp(lt / Math.max(.01, a.fade)), clamp((a.dur - lt) / Math.max(.01, a.fade) + (lt > a.dur ? 0 : 0)));
     const part = ACTIONS[a.n](lt, clamp(lt / a.dur), a.p, { t, dur: a.dur, ph: A.ph });
     blend(P, part, a.hold && lt > a.dur ? 1 : w);
     if (part._face && w > .5) faceOverride = part._face; if (part._talk && w > .2) talk = true;
+    if (w > .3 && part.neck) neckBusy = true; if (w > .3 && (part.aL || part.aR) && a.n !== 'talk') armsBusy = true;
   }
   if (A.held && A.holdPose && !A.acts.some(a => t >= a.t0 && t <= a.t0 + a.dur)) { const arm = A.heldArm; P[arm][0] = lerp(P[arm][0], -1.0, .85); }
   // say bubbles drive talking too
   if (sh.fx.some(f => f.say != null && (f.on === A.c.name) && t >= f._t && t <= f._t + (f.dur ?? 1.4))) talk = true;
+  // life: talk gestures, attention (look at whoever matters), reactions to nearby events
+  if (talk && !armsBusy && !A.held && style.life !== false) blend(P, LIFE.talkGesture(t, A.ph), .55);
+  if (style.life !== false && Object.keys(sh.actors).length > 1 && !neckBusy && bs.b !== 'lie') { const name = A.c.name; const gz = LIFE.gazeYaw(A, name, sh, t, B => posAt(B, t), yaw); if (gz != null) { P.neck[1] = lerp(P.neck[1], gz, .8); P.up[1] += gz * .15; } }
+  if (style.life !== false && !armsBusy && bs.b !== 'lie') { const r = LIFE.reactionAt(A, A.c.name, sh, t, B => posAt(B, t)); if (r) blend(P, r, 1); }
   // visibility pop
   let vis = !(A.a.hidden || (A.vis.length && A.vis[0].on)), sc = 1; for (const v of A.vis) if (t >= v.t) { vis = v.on; if (v.pop) { const k = clamp((t - v.t) / .22); if (v.on) sc = Math.max(.001, E.back(k)); else if (k < 1) { vis = true; sc = Math.max(.001, 1 - E.in(k)); } } }
   let gs = A.a.scale ?? A.c.spec?.scale ?? 1; for (const g of A.grows) { if (t < g.t0) break; gs = lerp(gs, g.to, E.back(clamp((t - g.t0) / Math.max(.01, g.dur)))); }
   P.scale = sc * gs;
   applyPose(c, P);
-  c.root.position.copy(pos); c.root.rotation.set(0, deg(yaw), 0); c.root.visible = vis;
+  c.root.position.copy(pos); c.root.rotation.set(0, deg(yaw), 0); c.root.visible = vis; A.now = { pos, yaw };
   // face
   let ex = A.exprs[0].e; for (const e of A.exprs) if (t >= e.t) ex = e.e;
   if (faceOverride) ex = faceOverride;
@@ -281,6 +291,7 @@ function evalCrowd(cr, t) {
   for (const m of cr.members) {
     const c = m.c; c.root.visible = true; const P = REST(); blend(P, BASES.idle(t, m.ph), 1); let ex = cr.expr, talk = false;
     for (const a of cr.acts) { const lt = t - a.t0 - m.ph * .012; if (lt < 0 || lt > a.dur + a.fade) continue; const w = Math.min(clamp(lt / a.fade), clamp((a.dur - lt) / a.fade)); const part = ACTIONS[a.n](lt + m.ph, clamp(lt / a.dur), a.p, {}); blend(P, part, w); if (a.expr && lt >= 0) ex = a.expr; if (part._face) ex = part._face; if (part._talk) talk = true; }
+    if (style.life !== false && cr.focus) { const d = ((LIFE.yawTo(m.pos, cr.focus) - m.yaw + 540) % 360) - 180; P.neck[1] = lerp(P.neck[1], clamp(d, -60, 60) * Math.PI / 180 * .7, .7); }
     applyPose(c, P); c.root.position.copy(m.pos); c.root.rotation.set(0, deg(m.yaw), 0);
     applyFace(c, ex, { blink: ((t + m.ph) % 3.1) < .1, mouthOpen: talk && Math.sin(t * 15 + m.ph) > 0 });
     const tint = EXPRESSIONS[ex]?.tint || cr.tint; setTint(c, tint, tint ? .5 : 0);
@@ -362,6 +373,7 @@ function cameraFor(sh, t) {
   const spec = sh.cam; const u = inv(sh.start, sh.end, t);
   if (spec.raw) { const a = spec.raw.from, b = spec.raw.to || a; const k = (E[spec.ease || 'inout'])(u); const F = { pos: toV(a.pos).lerp(toV(b.pos), k), look: toV(a.look).lerp(toV(b.look), k), fov: lerp(a.fov || 50, b.fov || a.fov || 50, k), S: 6 }; return finishCam(F, sh, t, spec); }
   let F = applyMove(frameShot(spec, sh, t), spec, u);
+  if (spec.move !== 'handheld' && style.breathe !== false) LIFE.breathe(F, t, sh.si * 7);
   if (spec.whip) { const w = spec.whip, t0 = T(w.at, sh), dur = w.dur ?? .26; const B = applyMove(frameShot({ ...spec, ...w, on: w.to ?? w.on, move: w.move || 'push' }, sh, t), { ...spec, move: w.move || 'push' }, u); const k = E.inout(inv(t0, t0 + dur, t)); if (k > 0) { F.pos.lerp(B.pos, k); F.look.lerp(B.look, k); F.fov = lerp(F.fov, B.fov, k); F.fov *= 1 + .12 * Math.sin(k * Math.PI); } }
   if (spec.crash) { const c = spec.crash, t0 = T(c.at, sh), dur = c.dur ?? .36; const C = frameShot({ ...spec, on: c.on ?? spec.on, shot: c.shot || 'close', angle: 'eye', from: c.from ?? spec.from }, sh, t); const k = E.in(inv(t0, t0 + dur, t)); if (k > 0) { const y = lerp(F.pos.y, C.pos.y, Math.pow(k, 3)); F.pos.lerp(C.pos, k); F.pos.y = Math.max(y, C.pos.y); F.look.lerp(C.look, k); F.fov = lerp(F.fov, C.fov * .95, k); if (t > t0 + dur) { const st = t - t0 - dur; F.pos.add(V(0, 0, 0)); F.settle = .06 * Math.exp(-st * 10) * Math.sin(st * 60); } } }
   return finishCam(F, sh, t, spec);
@@ -415,6 +427,7 @@ function moodAt(sh, t) {
 }
 
 // ============================================================== scene state per frame
+const ATMO = LIFE.makeAtmosphere(scene, SCALE); const ATMO_OFF = () => scene.children.forEach(o => { if (o.isPoints && o !== stars) o.visible = false; });
 let lastShot = null;
 const bulbs = new Map();
 function stageFrame(t) {
@@ -429,14 +442,16 @@ function stageFrame(t) {
   // NPCs: hide all then show the ones in use (walkers + crowd)
   for (const c of NPCS) c.root.visible = false;
   if (sh.walkers) evalWalkers(sh.walkers, t, sh.set, sh.crowd ? sh.crowd.members.length : 0);
-  if (sh.crowd) evalCrowd(sh.crowd, t);
+  if (sh.crowd) { const f = LIFE.focusAt(sh, t); sh.crowd.focus = f && sh.actors[f] ? posAt(sh.actors[f], t) : null; evalCrowd(sh.crowd, t); }
   for (const p of sh.props) { let pos = p.pos.clone(); if (p.mv) { const k = E.inout(inv(p.mv.t0, p.mv.t0 + p.mv.dur, t)); pos.lerp(p.mv.to, k); } p.pr.obj.position.copy(pos); p.pr.obj.rotation.y = deg(p.yaw); p.pr.obj.visible = true; p.pr.update?.(t); }
   sh.set.update?.(t);
   for (const A of Object.values(sh.actors)) A.held?.update?.(t);
   // 3D bulbs
   for (const f of sh.fx) if (f.bulb) { const key = sh.si + ':' + f.bulb + ':' + f._t; if (!bulbs.has(key)) { const b = makeProp('bulb'); scene.add(b.obj); bulbs.set(key, b); } const b = bulbs.get(key); const A = sh.actors[f.bulb]; if (!A) { warn(`bulb target ${f.bulb} missing`); continue; } const on = t >= f._t; b.obj.visible = on; if (on) { const hp = A.c.neck.localToWorld(V(0, 2.1, 0)); const k = inv(f._t, f._t + .45, t); b.obj.position.copy(hp); b.obj.position.y += .25 * Math.sin((t - f._t) * 9) * (1 - inv(f._t, f._t + .6, t)); b.obj.scale.setScalar(Math.max(.001, E.elastic(k) * .72)); b.obj.rotation.z = .25 * Math.sin((t - f._t) * 14) * (1 - inv(f._t, f._t + .6, t)); } }
-  setMood(moodAt(sh, t), sh.set);
+  const mood = moodAt(sh, t); setMood(mood, sh.set);
   const F = cameraFor(sh, t);
+  if (style.atmosphere !== false) ATMO.update(t, { set: sh.set, mood, look: F.look, S: F.S }); else ATMO_OFF();
+  LIFE.sway(SWAY, t); clouds.rotation.y = t * .004;
   scene.updateMatrixWorld(true);
   return { sh, F };
 }
@@ -445,6 +460,8 @@ function stageFrame(t) {
 const out = document.createElement('canvas'); out.width = W; out.height = H; const ctx = out.getContext('2d');
 const tmp = document.createElement('canvas'); tmp.width = W; tmp.height = H; const tctx = tmp.getContext('2d');
 const grade = `saturate(${style.saturate ?? 1.18}) contrast(${style.contrast ?? 1.06}) brightness(${style.brightness ?? 1})`;
+const gradeOf = (g) => g ? `saturate(${g.saturate ?? style.saturate ?? 1.18}) contrast(${g.contrast ?? style.contrast ?? 1.06}) brightness(${g.brightness ?? style.brightness ?? 1})` + (g.hue ? ` hue-rotate(${g.hue}deg)` : '') : grade; // batch 4: per-shot grade
+const untilOf = (f, sh) => f.until != null ? T(f.until, sh) : f.dur != null ? f._t + f.dur : sh.end;
 const toScreen = (v) => { const p = v.clone().project(camera); return { x: (p.x + 1) / 2 * W, y: (1 - p.y) / 2 * H, z: p.z }; };
 const handsOf = (A) => A.c.armL.localToWorld(V(0, -1.9, 0)).add(A.c.armR.localToWorld(V(0, -1.9, 0))).multiplyScalar(.5);
 const headOf = (A) => A.c.neck.localToWorld(V(0, 1.25, 0));
@@ -453,7 +470,7 @@ function blurWindows(sh) { const w = []; const c = sh.cam; if (c.whip) { const t
 function frame(i) {
   const t = i / FPS; const sh0 = SHOTS.find(s => t >= s.start && t < s.end) || SHOTS[SHOTS.length - 1];
   const blurOn = blurWindows(sh0).some(([a, b]) => t >= a && t <= b) && SCALE >= 1;
-  ctx.filter = grade; ctx.globalAlpha = 1;
+  ctx.filter = gradeOf(sh0.grade); ctx.globalAlpha = 1;
   if (blurOn) { const N = style.blurSamples || 10, shut = (1 / FPS) * .9; for (let j = 0; j < N; j++) { const tj = clamp(t + (j / (N - 1) - .5) * shut, sh0.start, sh0.end - 1e-4); stageFrame(tj); composer.render(); ctx.globalAlpha = 1 / (j + 1); ctx.drawImage(renderer.domElement, 0, 0); } ctx.globalAlpha = 1; }
   else { stageFrame(t); composer.render(); ctx.drawImage(renderer.domElement, 0, 0); }
   const { sh } = stageFrame(t); // restore exact state for overlay projections
@@ -465,7 +482,11 @@ function frame(i) {
   if (tin.type === 'glitch' && age < .16) { tctx.drawImage(out, 0, 0); const r = rng(Math.floor(t * 60)); for (let j = 0; j < 9; j++) { const y = r() * H, h = 10 + r() * 60, dx = (r() - .5) * 60; ctx.drawImage(tmp, 0, y, W, h, dx, y, W, h); } ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .35; ctx.drawImage(tmp, 8, 0); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
   // 2D impact shake for stamps
   for (const f of sh.fx) if (f.stamp != null) { const a = t - f._t; if (a >= .1 && a < .28) { tctx.drawImage(out, 0, 0); const k = 14 * Math.pow(1 - (a - .1) / .18, 2); ctx.drawImage(tmp, Math.sin(t * 190) * k - W * .02, Math.cos(t * 170) * k - H * .02, W * 1.04, H * 1.04); } }
-  OV.vignette(ctx, W, H, style.vignette ?? .42);
+  // batch 4: shot tint (colour wash), glitch bursts, flickering light
+  if (sh.tint) { const tn = sh.tint; ctx.save(); ctx.globalCompositeOperation = tn.blend || 'multiply'; ctx.globalAlpha = tn.alpha ?? .5; ctx.fillStyle = tn.color || '#3a2a8a'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+  for (const f of sh.fx) if (f.glitch && t >= f._t && t < untilOf(f, sh)) { const amt = f.glitch === true ? 1 : f.glitch; tctx.drawImage(out, 0, 0); const r = rng(Math.floor(t * 60) + 7); if (r() < (f.density ?? .75)) { for (let j = 0; j < 7 + amt * 6; j++) { const y = r() * H, h = 8 + r() * 70, dx = (r() - .5) * 90 * amt; ctx.drawImage(tmp, 0, y, W, h, dx, y, W, h); } ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .3 * amt; ctx.drawImage(tmp, 10 * amt, 0); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; } }
+  for (const f of sh.fx) if (f.flickerLight) OV.flickerDark(ctx, W, H, t, f._t, untilOf(f, sh), f.flickerLight === true ? {} : f.flickerLight);
+  OV.vignette(ctx, W, H, sh.vignette ?? style.vignette ?? .42);
   const S2 = SCALE; ctx.save(); ctx.scale(S2, S2); const W2 = W / S2, H2 = H / S2; const scr = (v) => { const p = toScreen(v); return { x: p.x / S2, y: p.y / S2 }; };
   // per-actor action overlays (clap bursts)
   for (const A of Object.values(sh.actors)) for (const a of A.acts) { if (a.n === 'clap' && a.p.burst !== false && (a.p.burst || style.clapBursts)) for (const tt of clapTimes(a.t0, a.dur, a.p.rate || 4.5).slice(0, a.p.burst === 'all' ? 99 : 2)) OV.drawBurst(ctx, t, tt, scr(handsOf(A))); }
@@ -480,8 +501,10 @@ function frame(i) {
   }
   for (const f of sh.fx) if (f.stamp != null) OV.drawStamp(ctx, W2, H2, t, f._t, typeof f.stamp === 'string' ? { text: f.stamp } : f.stamp);
   for (const f of sh.fx) if (f.sign != null) { const o = typeof f.sign === 'string' ? { text: f.sign } : f.sign; const until = f.until != null ? T(f.until, sh) : 1e9; if (t < until) OV.drawSign(ctx, W2, H2, t, f.instant ? f._t - 1 : f._t, o); }
+  for (const f of sh.fx) if (f.glow) OV.drawGlow(ctx, W2, H2, t, f._t, untilOf(f, sh), f.glow === true ? {} : f.glow);
+  for (const f of sh.fx) if (f.phone) OV.drawPhone(ctx, W2, H2, t, f._t, untilOf(f, sh), typeof f.phone === 'string' ? { text: f.phone } : f.phone);
   // captions
-  if (sh.captions !== false && style.captions !== false) { const l = sh.lines_.find(l => t >= l.capStart && t < l.capEnd && l.text && !l.nocap); if (l) OV.drawCaption(ctx, W2, H2, OV.parseCaption(l.text), t - l.capStart, style.caption || {}); }
+  if (sh.captions !== false && (style.captions === true || sh.captions === true)) { const l = sh.lines_.find(l => t >= l.capStart && t < l.capEnd && l.text && !l.nocap); if (l) OV.drawCaption(ctx, W2, H2, OV.parseCaption(l.text), t - l.capStart, style.caption || {}); }
   for (const f of sh.fx) if (f.title) OV.drawTitle(ctx, W2, H2, t, f._t, f.dur ?? 1.0, typeof f.title === 'string' ? { text: f.title, style: f.style, bg: f.bg, color: f.color, size: f.size } : f.title);
   // flashes / fades
   if (tin.type === 'flash') OV.flash(ctx, W2, H2, 1 - clamp(age / .15));
@@ -508,7 +531,8 @@ function events() {
       if (f.sign != null && !f.instant) pick(f, 'pop'); if (f.stamp != null) pick(f, 'stamp'); if (f.bulb) pick(f, 'ding'); if (f.sparkle || f.glint) pick(f, 'sparkle', .8);
       if (f.icon) pick(f, { zzz: 'snore', exclaim: 'alert', question: 'boop', heart: 'pop_small', anger: 'grr' }[f.icon] || 'pop_small', .8);
       if (f.say != null) pick(f, 'blip', .5); if (f.title) pick(f, (f.style || f.title.style) === 'banner' ? 'pop' : 'whoosh', .8);
-      if (f.flash) pick(f, 'flash'); if (f.sfx && !['mood', 'flicker', 'punch', 'shake', 'sign', 'stamp', 'bulb', 'sparkle', 'glint', 'icon', 'say', 'title', 'flash'].some(k => f[k] != null)) add(f._t, f.sfx, f.gain ?? 1, 'sfx');
+      if (f.flash) pick(f, 'flash'); if (f.phone) pick(f, 'notify', .9); if (f.glitch) pick(f, 'glitch', .8);
+      if (f.sfx && !['mood', 'flicker', 'punch', 'shake', 'sign', 'stamp', 'bulb', 'sparkle', 'glint', 'icon', 'say', 'title', 'flash', 'phone', 'glitch'].some(k => f[k] != null)) add(f._t, f.sfx, f.gain ?? 1, 'sfx');
     }
     void prevMood;
     if (sh.cam.whip) add(T(sh.cam.whip.at, sh), 'whoosh', 1, 'whip');
@@ -526,6 +550,8 @@ function events() {
       for (const v of A.vis) if (v.pop) add(v.t, v.on ? 'pop' : 'poof', .8, 'appear');
       for (const g of A.grows) if (g.sfx !== false) add(g.t0, g.sfx || 'boing', g.gain ?? .7, 'grow');
       for (const m of A.moves) if (m.kind === 'slide') add(m.t0, 'whoosh', .6, 'slide');
+      for (const m of A.moves) if (['walk', 'run', 'sneak'].includes(m.kind) && style.footsteps !== false && m.t1 - m.t0 > .2) { const step = 1 / (2 * m.cad); for (let tt = m.t0 + step * .5; tt < m.t1 - .02; tt += step) add(tt, 'step', m.kind === 'run' ? .45 : m.kind === 'sneak' ? .12 : .28, m.kind); }
+      for (const a of A.acts) if (a.n === 'knock' && a.p.sfx !== false) add(a.t0 + .15, 'knock', .7, 'knock');  // the knock file holds three knocks at 6/s
     }
     if (sh.crowd) for (const a of sh.crowd.acts) { if (a.n === 'clap' && a.p.sfx !== false) add(a.t0, a.p.sfx || 'applause', a.p.gain ?? 1, 'crowd clap'); if (a.n === 'cheer' && a.p.sfx !== false) add(a.t0, a.p.sfx || 'applause', .8, 'crowd cheer'); if (a.p.sfx && !['clap', 'cheer'].includes(a.n)) add(a.t0, a.p.sfx, a.p.gain ?? 1, 'crowd'); }
   });

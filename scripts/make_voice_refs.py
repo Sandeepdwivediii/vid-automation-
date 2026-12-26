@@ -21,7 +21,7 @@ for name, p in cfg.items():
     out = ROOT / p["ref"]
     if force or not out.exists():
         style = sum(w * k.get_voice_style(v) for v, w in p["blend"].items())
-        s, sr = k.create(p["ref_text"], voice=style, speed=1.0, lang="en-us")
+        s, sr = k.create(p["ref_text"], voice=style, speed=1.0, lang=p.get("kokoro_lang", "en-us"))
         write_wav(out, trim(np.asarray(s, np.float32), sr), sr)
     import soundfile as sf
     x, sr = sf.read(str(out), dtype="float32")

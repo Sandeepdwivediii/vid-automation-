@@ -140,3 +140,36 @@ export function drawTitle(ctx, W, H, t, t0, dur, o = {}) {
 export function vignette(ctx, W, H, amt = .42) { if (!amt) return; const g = ctx.createRadialGradient(W / 2, H * .48, H * .28, W / 2, H * .5, H * .78); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${amt})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
 export function flash(ctx, W, H, a, color = '#ffffff') { if (a <= 0) return; ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = color; ctx.fillRect(0, 0, W, H); ctx.restore(); }
 export function progressBar(ctx, W, H, u, color = '#ffdc1f') { ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(0, H - 8, W, 8); ctx.fillStyle = color; ctx.fillRect(0, H - 8, W * u, 8); }
+// ---------- batch 4 overlays: phone screen, coloured glow, flickering light
+const pad2 = (n) => String(Math.max(0, n)).padStart(2, '0');
+export function drawPhone(ctx, W, H, t, t0, until, o = {}) {
+  const age = t - t0; if (age < 0 || t >= until) return;
+  const accent = o.color || '#ff2d3c', k = E.back(clamp(age / .22)), pw = W * .6, ph = pw * 1.95, cx = W / 2, cy = (o.y ?? .48) * H;
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k); ctx.rotate((o.tilt ?? -2) * Math.PI / 180);
+  const pulse = .55 + .45 * Math.sin(age * (o.pulse ?? 5));
+  ctx.shadowColor = accent; ctx.shadowBlur = 60 + 40 * pulse; ctx.fillStyle = '#0b0b0e'; ctx.beginPath(); ctx.roundRect(-pw / 2, -ph / 2, pw, ph, 70); ctx.fill(); ctx.shadowBlur = 0;
+  const sw = pw - 36, shh = ph - 36; const gr = ctx.createLinearGradient(0, -shh / 2, 0, shh / 2); gr.addColorStop(0, o.screenTop || '#14070b'); gr.addColorStop(1, o.screenBottom || '#2a0610');
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.roundRect(-sw / 2, -shh / 2, sw, shh, 54); ctx.fill();
+  ctx.fillStyle = '#000'; ctx.beginPath(); ctx.roundRect(-70, -shh / 2 + 18, 140, 34, 17); ctx.fill(); // notch
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  if (o.header) { ctx.font = `800 ${o.headerSize || 40}px ${FONT}`; ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillText(o.header, 0, -shh / 2 + 120); }
+  let y = o.countdown ? -shh * .12 : 0;
+  if (o.text) { const lines = String(o.text).split('\n'); let sz = o.size || 74; ctx.font = `900 ${sz}px ${FONT_BLACK}`; const mw = Math.max(...lines.map(l => ctx.measureText(l).width)); if (mw > sw * .86) { sz *= sw * .86 / mw; ctx.font = `900 ${sz}px ${FONT_BLACK}`; }
+    ctx.fillStyle = o.textColor || '#ffffff'; ctx.shadowColor = accent; ctx.shadowBlur = 24 * pulse; lines.forEach((l, i) => ctx.fillText(l, 0, y + (i - (lines.length - 1) / 2) * sz * 1.15)); ctx.shadowBlur = 0; }
+  if (o.countdown) { const c = o.countdown, el = Math.min(age - (c.delay || 0), c.freeze ?? 1e9); const rem = Math.ceil((c.from ?? 10) - Math.max(0, el)); const frozen = c.freeze != null && age - (c.delay || 0) >= c.freeze;
+    ctx.font = `900 ${c.size || 150}px ${FONT_BLACK}`; ctx.fillStyle = frozen && Math.floor(age * 3) % 2 ? 'rgba(255,45,60,.35)' : accent; ctx.shadowColor = accent; ctx.shadowBlur = 40;
+    ctx.fillText(`00:00:${pad2(rem)}`, 0, shh * .14); ctx.shadowBlur = 0; }
+  if (o.sub) { ctx.font = `700 ${o.subSize || 38}px ${FONT}`; ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillText(o.sub, 0, shh / 2 - 110); }
+  ctx.restore();
+}
+export function drawGlow(ctx, W, H, t, t0, until, o = {}) {
+  const age = t - t0; if (age < 0 || t >= until) return;
+  const a = (o.alpha ?? .55) * clamp(age / (o.rise ?? .4)) * (1 - (o.pulse ?? .25) * (.5 + .5 * Math.sin(age * (o.rate ?? 6))));
+  const x = (o.x ?? .5) * W, y = (o.y ?? .6) * H, r = (o.r ?? .45) * H;
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, o.color || '#ff1a2e'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.save(); ctx.globalCompositeOperation = o.blend || 'screen'; ctx.globalAlpha = clamp(a); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
+}
+export function flickerDark(ctx, W, H, t, t0, until, o = {}, rnd = Math.random) {
+  if (t < t0 || t >= until) return; const step = Math.floor((t - t0) / (o.every ?? .09)); const r = Math.abs(Math.sin(step * 12.9898 + 78.233) * 43758.5453) % 1;
+  const a = r < (o.chance ?? .28) ? (o.max ?? .62) : r < .5 ? (o.max ?? .62) * .25 : 0; if (!a) return; ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore();
+}

@@ -66,6 +66,7 @@ def check_video(mp4: Path, expect: dict) -> dict:
 
 
 def check_narration(align: dict, max_wer: float = .2) -> dict:
+    max_wer = align.get("max_wer", max_wer)   # non-English aligners carry their own limit (align.HI_MAX_WER)
     fatal, warn = [], []
     for s in align["segments"]:
         nwords = len(s.get("asr", "").split()) or 1
@@ -91,6 +92,7 @@ def check_script(script: dict) -> dict:
         for cid in seg.get("claims", []):
             if cid not in claims: fatal.append(f"segment {seg['id']} references unknown claim {cid}")
     if script.get("channel") in ("history", "business", "mystery", "engineering") and not claims: warn.append("factual channel script has no claims registered")
+    if script.get("channel") == "horror" and not script.get("fiction"): warn.append("horror channel script must set \"fiction\": true (original fiction, labelled in the description)")
     for a in script.get("assets", []):
         if a.get("license") in (None, "unknown"): fatal.append(f"asset {a.get('id')} has unknown rights — quarantined")
     return {"pass": not fatal, "fatal": fatal, "warnings": warn}

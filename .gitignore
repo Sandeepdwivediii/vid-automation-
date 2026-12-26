@@ -13,3 +13,14 @@ __pycache__/
 SOUND_CHECK/
 DELIVERY/
 .venv-tts/
+.venv-qwen/
+# secrets and local-only files (never push)
+.env.*
+*.pem
+*.key
+*.p12
+*secret*
+*credential*
+.claude/settings.local.json
+.pytest_cache/
+.cache/
